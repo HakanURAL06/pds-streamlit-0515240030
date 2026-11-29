@@ -1,3 +1,4 @@
+import urllib.parse
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -14,8 +15,245 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 # Configure page layout and global chart styling
-st.set_page_config(page_title="Vet Clinical Diagnosis Classifier", layout="wide")
-sns.set_theme(style="whitegrid")
+st.set_page_config(
+    page_title="Veterinary Clinical Diagnosis Classifier",
+    page_icon="🐾",
+    layout="wide",
+)
+
+# Pastel Natural Vet Clinic 5-Class Palette
+CLASS_PALETTE = {
+    "Healthy": "#6B9E78",
+    "Ear Condition (Otitis / Mites)": "#E07A5F",
+    "Dermatitis (Skin)": "#6C8EAD",
+    "Ringworm (Fungal)": "#E9B872",
+    "Mixed / Comorbid": "#B56576",
+}
+
+# Unified Matplotlib & Seaborn Warm Aesthetic
+plt.rcParams.update({
+    "figure.facecolor": "#FFFBF5",
+    "axes.facecolor": "#FFFBF5",
+    "axes.edgecolor": "#E8DDD0",
+    "axes.labelcolor": "#3D342F",
+    "xtick.color": "#3D342F",
+    "ytick.color": "#3D342F",
+    "text.color": "#3D342F",
+    "grid.color": "#E8DDD0",
+    "grid.alpha": 0.6,
+    "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
+})
+
+# ==============================================================================
+# INLINE SVG ASSETS (Zero external URLs - fast, crisp, responsive)
+# ==============================================================================
+PAW_BG_SVG = """<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='36' height='36'>
+<ellipse cx='50' cy='65' rx='20' ry='16' fill='%23E07A5F' fill-opacity='0.045'/>
+<circle cx='30' cy='40' r='8' fill='%23E07A5F' fill-opacity='0.045'/>
+<circle cx='43' cy='30' r='8' fill='%23E07A5F' fill-opacity='0.045'/>
+<circle cx='57' cy='30' r='8' fill='%23E07A5F' fill-opacity='0.045'/>
+<circle cx='70' cy='40' r='8' fill='%23E07A5F' fill-opacity='0.045'/>
+</svg>"""
+PAW_BG_DATA_URI = "data:image/svg+xml;utf8," + urllib.parse.quote(PAW_BG_SVG)
+
+CAT_HERO_SVG = """<svg viewBox="0 0 120 120" width="85" height="85" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="65" r="42" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3"/>
+  <polygon points="26,45 18,12 50,30" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="27,40 22,18 45,30" fill="#F9DCC4"/>
+  <polygon points="94,45 102,12 70,30" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="93,40 98,18 75,30" fill="#F9DCC4"/>
+  <ellipse cx="45" cy="62" rx="5" ry="6" fill="#3D342F"/>
+  <circle cx="43" cy="60" r="1.8" fill="#FFF"/>
+  <ellipse cx="75" cy="62" rx="5" ry="6" fill="#3D342F"/>
+  <circle cx="73" cy="60" r="1.8" fill="#FFF"/>
+  <polygon points="56,72 64,72 60,76" fill="#E07A5F"/>
+  <path d="M56,77 Q60,81 60,83 Q60,81 64,77" fill="none" stroke="#3D342F" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="35" cy="70" r="5" fill="#E07A5F" fill-opacity="0.2"/>
+  <circle cx="85" cy="70" r="5" fill="#E07A5F" fill-opacity="0.2"/>
+  <line x1="22" y1="66" x2="36" y2="68" stroke="#3D342F" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="20" y1="74" x2="35" y2="73" stroke="#3D342F" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="98" y1="66" x2="84" y2="68" stroke="#3D342F" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="100" y1="74" x2="85" y2="73" stroke="#3D342F" stroke-width="1.8" stroke-linecap="round"/>
+</svg>"""
+
+DOG_HERO_SVG = """<svg viewBox="0 0 120 120" width="85" height="85" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="24" cy="52" rx="14" ry="26" transform="rotate(18 24 52)" fill="#E9B872" stroke="#E07A5F" stroke-width="2.5"/>
+  <ellipse cx="96" cy="52" rx="14" ry="26" transform="rotate(-18 96 52)" fill="#E9B872" stroke="#E07A5F" stroke-width="2.5"/>
+  <circle cx="60" cy="64" r="42" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3"/>
+  <circle cx="44" cy="60" r="5.5" fill="#3D342F"/>
+  <circle cx="42" cy="58" r="1.8" fill="#FFF"/>
+  <circle cx="76" cy="60" r="5.5" fill="#3D342F"/>
+  <circle cx="74" cy="58" r="1.8" fill="#FFF"/>
+  <ellipse cx="60" cy="74" rx="16" ry="12" fill="#FFFBF5" stroke="#E8DDD0" stroke-width="1.5"/>
+  <ellipse cx="60" cy="70" rx="7" ry="5" fill="#3D342F"/>
+  <path d="M60,75 L60,81 M55,80 Q60,84 65,80" fill="none" stroke="#3D342F" stroke-width="2" stroke-linecap="round"/>
+  <path d="M57,82 Q60,89 63,82" fill="#E07A5F" stroke="#C86449" stroke-width="1"/>
+  <circle cx="36" cy="68" r="5" fill="#E07A5F" fill-opacity="0.2"/>
+  <circle cx="84" cy="68" r="5" fill="#E07A5F" fill-opacity="0.2"/>
+</svg>"""
+
+MASCOT_PAIR_SVG = """<svg viewBox="0 0 160 90" width="125" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="5" y="10" width="150" height="70" rx="35" fill="#FFFBF5" stroke="#E8DDD0" stroke-width="2"/>
+  <g transform="translate(25, 18) scale(0.44)">
+    <polygon points="26,45 18,12 50,30" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="94,45 102,12 70,30" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="60" cy="65" r="40" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3"/>
+    <path d="M40,62 Q45,58 50,62" fill="none" stroke="#3D342F" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M70,62 Q75,58 80,62" fill="none" stroke="#3D342F" stroke-width="2.5" stroke-linecap="round"/>
+    <polygon points="57,70 63,70 60,74" fill="#E07A5F"/>
+    <path d="M57,75 Q60,78 63,75" fill="none" stroke="#3D342F" stroke-width="2"/>
+  </g>
+  <g transform="translate(85, 18) scale(0.44)">
+    <ellipse cx="24" cy="52" rx="14" ry="26" transform="rotate(18 24 52)" fill="#E9B872" stroke="#E07A5F" stroke-width="2.5"/>
+    <ellipse cx="96" cy="52" rx="14" ry="26" transform="rotate(-18 96 52)" fill="#E9B872" stroke="#E07A5F" stroke-width="2.5"/>
+    <circle cx="60" cy="64" r="40" fill="#F4EDE4" stroke="#E07A5F" stroke-width="3"/>
+    <circle cx="44" cy="60" r="4.5" fill="#3D342F"/>
+    <circle cx="76" cy="60" r="4.5" fill="#3D342F"/>
+    <ellipse cx="60" cy="73" rx="14" ry="10" fill="#FFFBF5"/>
+    <ellipse cx="60" cy="70" rx="6" ry="4" fill="#3D342F"/>
+    <path d="M60,74 L60,78 M56,77 Q60,81 64,77" fill="none" stroke="#3D342F" stroke-width="1.8"/>
+  </g>
+  <path d="M80,56 C80,51 74,48 71,52 C68,48 62,51 62,56 C62,63 71,68 71,68 C71,68 80,63 80,56 Z" fill="#E07A5F" opacity="0.85" transform="translate(9, -4) scale(0.85)"/>
+</svg>"""
+
+CAT_AVATAR_SVG = """<svg viewBox="0 0 120 120" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="56" fill="#F4EDE4" stroke="#E07A5F" stroke-width="2.5"/>
+  <polygon points="32,46 25,18 52,34" fill="#F4EDE4" stroke="#E07A5F" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="33,42 28,24 48,34" fill="#F9DCC4"/>
+  <polygon points="88,46 95,18 68,34" fill="#F4EDE4" stroke="#E07A5F" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="87,42 92,24 72,34" fill="#F9DCC4"/>
+  <circle cx="60" cy="66" r="36" fill="#F4EDE4" stroke="#E07A5F" stroke-width="2.5"/>
+  <ellipse cx="46" cy="62" rx="4.5" ry="5.5" fill="#3D342F"/>
+  <circle cx="44" cy="60" r="1.5" fill="#FFF"/>
+  <ellipse cx="74" cy="62" rx="4.5" ry="5.5" fill="#3D342F"/>
+  <circle cx="72" cy="60" r="1.5" fill="#FFF"/>
+  <polygon points="56,70 64,70 60,74" fill="#E07A5F"/>
+  <path d="M56,75 Q60,78 60,80 Q60,78 64,75" fill="none" stroke="#3D342F" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="38" cy="68" r="4" fill="#E07A5F" fill-opacity="0.2"/>
+  <circle cx="82" cy="68" r="4" fill="#E07A5F" fill-opacity="0.2"/>
+  <line x1="26" y1="65" x2="38" y2="67" stroke="#3D342F" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="24" y1="72" x2="37" y2="71" stroke="#3D342F" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="94" y1="65" x2="82" y2="67" stroke="#3D342F" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="96" y1="72" x2="83" y2="71" stroke="#3D342F" stroke-width="1.5" stroke-linecap="round"/>
+</svg>"""
+
+DOG_AVATAR_SVG = """<svg viewBox="0 0 120 120" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="56" fill="#F4EDE4" stroke="#E07A5F" stroke-width="2.5"/>
+  <ellipse cx="28" cy="52" rx="12" ry="24" transform="rotate(18 28 52)" fill="#E9B872" stroke="#E07A5F" stroke-width="2"/>
+  <ellipse cx="92" cy="52" rx="12" ry="24" transform="rotate(-18 92 52)" fill="#E9B872" stroke="#E07A5F" stroke-width="2"/>
+  <circle cx="60" cy="64" r="36" fill="#F4EDE4" stroke="#E07A5F" stroke-width="2.5"/>
+  <circle cx="46" cy="60" r="4.5" fill="#3D342F"/>
+  <circle cx="44" cy="58" r="1.5" fill="#FFF"/>
+  <circle cx="74" cy="60" r="4.5" fill="#3D342F"/>
+  <circle cx="72" cy="58" r="1.5" fill="#FFF"/>
+  <ellipse cx="60" cy="72" rx="14" ry="10" fill="#FFFBF5" stroke="#E8DDD0" stroke-width="1.2"/>
+  <ellipse cx="60" cy="68" rx="6" ry="4" fill="#3D342F"/>
+  <path d="M60,72 L60,77 M56,76 Q60,80 64,76" fill="none" stroke="#3D342F" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M57,78 Q60,84 63,78" fill="#E07A5F" stroke="#C86449" stroke-width="1"/>
+  <circle cx="38" cy="66" r="4" fill="#E07A5F" fill-opacity="0.2"/>
+  <circle cx="82" cy="66" r="4" fill="#E07A5F" fill-opacity="0.2"/>
+</svg>"""
+
+# ==============================================================================
+# CUSTOM CSS INJECTION (Warm Boutique Vet Aesthetic)
+# ==============================================================================
+CUSTOM_CSS = f"""
+<style>
+/* Main app styling and subtle paw print background pattern */
+.stApp {{
+    background-color: #FFFBF5;
+    background-image: url('{PAW_BG_DATA_URI}');
+    background-repeat: repeat;
+    background-size: 150px 150px;
+    color: #3D342F;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}}
+
+/* Sidebar styling */
+[data-testid="stSidebar"] {{
+    background-color: #F4EDE4;
+    border-right: 1px solid #E8DDD0;
+}}
+[data-testid="stSidebar"] [data-testid="stMetric"] {{
+    background-color: #FFFFFF;
+    border: 1px solid #E8DDD0;
+    border-radius: 14px;
+    padding: 10px 14px;
+    box-shadow: 0 1px 4px rgba(61, 52, 47, 0.04);
+}}
+
+/* Metric Cards */
+[data-testid="stMetric"] {{
+    background-color: #FFFFFF;
+    border: 1.5px solid #E8DDD0;
+    border-radius: 14px;
+    padding: 12px 18px;
+    box-shadow: 0 2px 6px rgba(61, 52, 47, 0.03);
+}}
+[data-testid="stMetricLabel"] p {{
+    color: #6C5E55 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}}
+[data-testid="stMetricValue"] div {{
+    color: #3D342F !important;
+    font-weight: 700 !important;
+}}
+
+/* Tab bar modern warm pill styling */
+.stTabs [data-baseweb="tab-list"] {{
+    gap: 8px;
+    background-color: #F4EDE4;
+    padding: 6px 10px;
+    border-radius: 16px;
+    border: 1px solid #E8DDD0;
+}}
+.stTabs [data-baseweb="tab"] {{
+    border-radius: 12px;
+    padding: 8px 16px;
+    color: #6C5E55;
+    font-weight: 600;
+    transition: all 0.2s ease-in-out;
+}}
+.stTabs [aria-selected="true"] {{
+    background-color: #FFFFFF !important;
+    color: #E07A5F !important;
+    box-shadow: 0 2px 6px rgba(61, 52, 47, 0.08);
+}}
+
+/* Primary Buttons */
+button[kind="primary"] {{
+    background-color: #E07A5F !important;
+    border-color: #E07A5F !important;
+    color: #FFFFFF !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    padding: 8px 24px !important;
+    box-shadow: 0 2px 6px rgba(224, 122, 95, 0.3) !important;
+    transition: all 0.2s ease;
+}}
+button[kind="primary"]:hover {{
+    background-color: #C86449 !important;
+    border-color: #C86449 !important;
+    box-shadow: 0 4px 10px rgba(200, 100, 73, 0.4) !important;
+}}
+
+/* Streamlit Expander styling */
+[data-testid="stExpander"] {{
+    background-color: #FFFFFF;
+    border: 1px solid #E8DDD0;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(61, 52, 47, 0.03);
+}}
+
+/* Clean typography */
+h1, h2, h3, h4 {{
+    color: #3D342F !important;
+    font-weight: 700 !important;
+}}
+</style>
+"""
+st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 # Relative dataset path (portable for local runs and Streamlit Community Cloud)
 DATA_PATH = "data/vet_clinical_dataset.csv"
@@ -265,7 +503,23 @@ results = train_and_evaluate(df)
 
 # === PERSISTENT SIDEBAR ===
 with st.sidebar:
-    st.title("Model Summary")
+    st.markdown(
+        f"""
+        <div style="background-color: #FFFFFF;
+                    border: 1.5px solid #E8DDD0;
+                    border-radius: 16px;
+                    padding: 14px 16px;
+                    text-align: center;
+                    margin-bottom: 16px;
+                    box-shadow: 0 2px 8px rgba(61, 52, 47, 0.04);">
+          <div style="margin-bottom: 6px;">{MASCOT_PAIR_SVG}</div>
+          <div style="font-weight: 700; color: #3D342F; font-size: 15px;">Clinic Triage Assistant</div>
+          <div style="font-size: 12px; color: #8C7E74; margin-top: 2px;">Decision Support &amp; Triage Prototype</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.subheader("Model Summary")
     st.caption("Active Classifier (All Tabs)")
     st.info("**Random Forest Classifier**\n\n`n_estimators=200`, 34 clinical features")
 
@@ -286,20 +540,45 @@ with st.sidebar:
     st.caption("Istanbul University — MIS  \nProgramming for Data Science  \nAuthor: **Hakan URAL**")
 
 
-# === MAIN HEADER & TABS ===
-st.title("Veterinary Clinical Diagnosis Classifier")
-st.caption(
-    "Leakage-Free Multi-Class Classification for Canine & Feline Dermatology and Otitis Triage"
+# === MAIN HERO BANNER ===
+st.markdown(
+    f"""
+    <div style="background: linear-gradient(135deg, #FFF6EC 0%, #F9EBE0 100%);
+                border: 1.5px solid #F0DCD0;
+                border-radius: 20px;
+                padding: 22px 26px;
+                margin-bottom: 22px;
+                box-shadow: 0 4px 14px rgba(61, 52, 47, 0.04);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 18px;">
+      <div style="flex-shrink: 0;">{CAT_HERO_SVG}</div>
+      <div style="text-align: center; flex-grow: 1;">
+        <div style="display: inline-block; background-color: #E07A5F; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; margin-bottom: 8px;">
+          🐾 Istanbul University • Management Information Systems
+        </div>
+        <h1 style="color: #3D342F; margin: 0 0 6px 0; font-size: 27px; font-weight: 800; line-height: 1.25;">
+          Veterinary Clinical Diagnosis Classifier
+        </h1>
+        <p style="color: #6C5E55; margin: 0; font-size: 14px; font-weight: 500;">
+          Leakage-Free Multi-Class Machine Learning for Canine &amp; Feline Dermatology and Otitis Triage
+        </p>
+      </div>
+      <div style="flex-shrink: 0;">{DOG_HERO_SVG}</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
     [
-        "1. Data Overview",
-        "2. Data Visualization",
-        "3. Data Pre-processing",
-        "4. Feature Importance & Selection",
-        "5. Classification Model",
-        "6. Make a Prediction",
+        "🐾 1. Data Overview",
+        "📊 2. Data Visualization",
+        "🧼 3. Data Pre-processing",
+        "⭐ 4. Feature Importance & Selection",
+        "🤖 5. Classification Model",
+        "🩺 6. Make a Prediction",
     ]
 )
 
@@ -400,14 +679,30 @@ with tab1:
         st.dataframe(class_df, hide_index=True)
     with col_bar:
         fig, ax = plt.subplots(figsize=(7.5, 3.8))
-        palette = sns.color_palette("Set2", n_colors=len(CLASS_ORDER))
-        bars = ax.barh(class_df["Diagnosis Group"][::-1], class_df["Count"][::-1], color=palette[::-1])
-        ax.set_xlabel("Number of Clinical Records")
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
+        bar_colors = [CLASS_PALETTE[c] for c in class_df["Diagnosis Group"][::-1]]
+        bars = ax.barh(
+            class_df["Diagnosis Group"][::-1],
+            class_df["Count"][::-1],
+            color=bar_colors,
+            edgecolor="#E8DDD0",
+            linewidth=1,
+        )
+        ax.set_xlabel("Number of Clinical Records", fontweight="600")
         ax.set_ylabel("")
-        ax.set_title("Class Distribution of Clinical Diagnosis Groups (n = 2,143)")
+        ax.set_title("Class Distribution of Clinical Diagnosis Groups (n = 2,143)", fontweight="700", pad=12)
         for bar in bars:
             width = bar.get_width()
-            ax.text(width + 10, bar.get_y() + bar.get_height() / 2, f"{int(width)}", va="center", fontsize=9)
+            ax.text(
+                width + 10,
+                bar.get_y() + bar.get_height() / 2,
+                f"{int(width):,}",
+                va="center",
+                fontsize=9,
+                fontweight="600",
+                color="#3D342F",
+            )
         ax.set_xlim(0, class_df["Count"].max() * 1.15)
         plt.tight_layout()
         st.pyplot(fig)
@@ -454,24 +749,44 @@ with tab2:
     col_sc_plot, col_sc_text = st.columns([2, 1])
     with col_sc_plot:
         fig, ax = plt.subplots(figsize=(8, 4.8))
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
         hue_order = CLASS_ORDER if color_by == "diagnosis_group" else ["canine", "feline"]
+        scatter_palette = (
+            CLASS_PALETTE
+            if color_by == "diagnosis_group"
+            else {"canine": "#E07A5F", "feline": "#6C8EAD"}
+        )
         sns.scatterplot(
             data=df,
             x=x_var,
             y=y_var,
             hue=color_by,
             hue_order=hue_order,
-            alpha=0.65,
-            s=36,
+            palette=scatter_palette,
+            alpha=0.7,
+            s=40,
+            edgecolor="#FFFFFF",
+            linewidth=0.5,
             ax=ax,
         )
-        ax.set_xlabel(NUMERIC_LABELS[x_var])
-        ax.set_ylabel(NUMERIC_LABELS[y_var])
+        ax.set_xlabel(NUMERIC_LABELS[x_var], fontweight="600")
+        ax.set_ylabel(NUMERIC_LABELS[y_var], fontweight="600")
         ax.set_title(
             f"{NUMERIC_LABELS[x_var]} vs. {NUMERIC_LABELS[y_var]} Colored by "
-            f"{'Diagnosis Group' if color_by == 'diagnosis_group' else 'Species'}"
+            f"{'Diagnosis Group' if color_by == 'diagnosis_group' else 'Species'}",
+            fontweight="700",
+            pad=10,
         )
-        ax.legend(title="", bbox_to_anchor=(1.02, 1), loc="upper left", frameon=True, fontsize=8.5)
+        ax.legend(
+            title="",
+            bbox_to_anchor=(1.02, 1),
+            loc="upper left",
+            frameon=True,
+            facecolor="#FFFFFF",
+            edgecolor="#E8DDD0",
+            fontsize=8.5,
+        )
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
@@ -512,22 +827,23 @@ with tab2:
     col_h_plot, col_h_text = st.columns([2, 1])
     with col_h_plot:
         fig, ax = plt.subplots(figsize=(8, 4.4))
-        sns.histplot(df[hist_var], bins=30, kde=True, color="#4C72B0", ax=ax)
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
+        sns.histplot(df[hist_var], bins=30, kde=True, color="#E07A5F", edgecolor="#C86449", alpha=0.6, ax=ax)
         mean_val = df[hist_var].mean()
         med_val = df[hist_var].median()
-        ax.axvline(mean_val, color="#C44E52", linestyle="--", linewidth=1.8, label=f"Mean: {mean_val:.2f}")
-        ax.axvline(med_val, color="#55A868", linestyle="-", linewidth=1.8, label=f"Median: {med_val:.2f}")
-        ax.set_xlabel(NUMERIC_LABELS[hist_var])
-        ax.set_ylabel("Number of Records")
-        ax.set_title(f"Distribution of {NUMERIC_LABELS[hist_var]}")
-        ax.legend()
+        ax.axvline(mean_val, color="#B56576", linestyle="--", linewidth=2.0, label=f"Mean: {mean_val:.2f}")
+        ax.axvline(med_val, color="#6B9E78", linestyle="-", linewidth=2.0, label=f"Median: {med_val:.2f}")
+        ax.set_xlabel(NUMERIC_LABELS[hist_var], fontweight="600")
+        ax.set_ylabel("Number of Records", fontweight="600")
+        ax.set_title(f"Distribution of {NUMERIC_LABELS[hist_var]}", fontweight="700", pad=10)
+        ax.legend(facecolor="#FFFFFF", edgecolor="#E8DDD0")
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
 
     with col_h_text:
         skew_val = df[hist_var].skew()
-        std_val = df[hist_var].std()
         st.markdown("#### Interpretation")
         st.metric("Skewness", f"{skew_val:.2f}")
         hist_notes = {
@@ -569,6 +885,8 @@ with tab2:
     col_b_plot, col_b_text = st.columns([2, 1])
     with col_b_plot:
         fig, ax = plt.subplots(figsize=(8.2, 4.6))
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
         sns.boxplot(
             data=df,
             x="diagnosis_group",
@@ -576,13 +894,13 @@ with tab2:
             order=CLASS_ORDER,
             hue="diagnosis_group",
             hue_order=CLASS_ORDER,
-            palette="Set2",
+            palette=CLASS_PALETTE,
             legend=False,
             ax=ax,
         )
         ax.set_xlabel("")
-        ax.set_ylabel(NUMERIC_LABELS[box_var])
-        ax.set_title(f"{NUMERIC_LABELS[box_var]} by Clinical Diagnosis Group")
+        ax.set_ylabel(NUMERIC_LABELS[box_var], fontweight="600")
+        ax.set_title(f"{NUMERIC_LABELS[box_var]} by Clinical Diagnosis Group", fontweight="700", pad=10)
         ax.tick_params(axis="x", rotation=18)
         plt.tight_layout()
         st.pyplot(fig)
@@ -619,20 +937,25 @@ with tab3:
     c_hm, c_hm_txt = st.columns([1.4, 1])
     with c_hm:
         fig, ax = plt.subplots(figsize=(6.5, 4.4))
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
+        cmap = sns.diverging_palette(20, 220, as_cmap=True)
         sns.heatmap(
             corr_matrix,
             annot=True,
             fmt=".3f",
-            cmap="coolwarm",
+            cmap=cmap,
             vmin=-1,
             vmax=1,
             center=0,
-            linewidths=0.5,
+            linewidths=0.8,
+            linecolor="#FFFBF5",
+            cbar_kws={"shrink": 0.8},
             xticklabels=[NUMERIC_LABELS[c] for c in NUMERIC_COLS],
             yticklabels=[NUMERIC_LABELS[c] for c in NUMERIC_COLS],
             ax=ax,
         )
-        ax.set_title("Pearson Correlation Matrix of Numerical Variables")
+        ax.set_title("Pearson Correlation Matrix of Numerical Variables", fontweight="700", pad=10)
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
@@ -666,7 +989,12 @@ with tab3:
                     "Columns with Technical NaN > 0",
                     "Hidden 'unknown' in ectoparasite_preventative",
                 ],
-                "Value": [f"{len(df):,}", f"{total_nans}", "0 / 36", f"{unknown_count:,} ({unknown_count / len(df) * 100:.1f}%)"],
+                "Value": [
+                    f"{len(df):,}",
+                    f"{total_nans}",
+                    "0 / 36",
+                    f"{unknown_count:,} ({unknown_count / len(df) * 100:.1f}%)",
+                ],
             }
         )
         st.dataframe(nan_audit, hide_index=True)
@@ -690,19 +1018,22 @@ with tab3:
         )
         st.dataframe(semantic_df, hide_index=True)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 3.6))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 3.8))
+    fig.patch.set_facecolor("#FFFBF5")
+    ax1.set_facecolor("#FFFBF5")
+    ax2.set_facecolor("#FFFBF5")
     raw_prev = df["ectoparasite_preventative"].value_counts()
-    ax1.barh(raw_prev.index[::-1], raw_prev.values[::-1], color="#4C72B0")
-    ax1.set_title("Before: Raw ectoparasite_preventative Categories")
-    ax1.set_xlabel("Records")
+    ax1.barh(raw_prev.index[::-1], raw_prev.values[::-1], color="#6C8EAD", edgecolor="#557591")
+    ax1.set_title("Before: Raw ectoparasite_preventative Categories", fontweight="700")
+    ax1.set_xlabel("Records", fontweight="600")
 
     grouped_labels = ["Unknown\n(Semantic Missing)", "Confirmed None", "Known Product\n(9 Brands)"]
     grouped_vals = [unknown_count, none_count, known_prod_count]
-    ax2.bar(grouped_labels, grouped_vals, color=["#DD8452", "#55A868", "#4C72B0"])
-    ax2.set_title("After: Semantic Missingness Breakdown")
-    ax2.set_ylabel("Records")
+    ax2.bar(grouped_labels, grouped_vals, color=["#E9B872", "#6B9E78", "#6C8EAD"], edgecolor="#E8DDD0")
+    ax2.set_title("After: Semantic Missingness Breakdown", fontweight="700")
+    ax2.set_ylabel("Records", fontweight="600")
     for idx, val in enumerate(grouped_vals):
-        ax2.text(idx, val + 20, f"{val:,}", ha="center", fontsize=9)
+        ax2.text(idx, val + 20, f"{val:,}", ha="center", fontsize=9, fontweight="600", color="#3D342F")
     ax2.set_ylim(0, max(grouped_vals) * 1.15)
     plt.tight_layout()
     st.pyplot(fig)
@@ -757,13 +1088,24 @@ with tab3:
 
     with b_col2:
         fig, ax = plt.subplots(figsize=(7, 4.2))
-        bars = ax.bar(stage_df["Clinical Life Stage"], stage_df["Records"], color=sns.color_palette("viridis", 4))
-        ax.set_ylabel("Number of Records")
-        ax.set_title("After Binning: Patient Distribution by Veterinary Life Stage")
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
+        stage_colors = ["#E9B872", "#6B9E78", "#6C8EAD", "#B56576"]
+        bars = ax.bar(stage_df["Clinical Life Stage"], stage_df["Records"], color=stage_colors, edgecolor="#E8DDD0")
+        ax.set_ylabel("Number of Records", fontweight="600")
+        ax.set_title("After Binning: Patient Distribution by Veterinary Life Stage", fontweight="700", pad=10)
         ax.tick_params(axis="x", rotation=12)
         for bar in bars:
             h = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width() / 2, h + 12, f"{int(h)}", ha="center", fontsize=9)
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                h + 12,
+                f"{int(h):,}",
+                ha="center",
+                fontsize=9,
+                fontweight="600",
+                color="#3D342F",
+            )
         ax.set_ylim(0, stage_df["Records"].max() * 1.15)
         plt.tight_layout()
         st.pyplot(fig)
@@ -848,14 +1190,24 @@ with tab4:
     col_rf_bar, col_rf_tbl = st.columns([1.45, 1])
     with col_rf_bar:
         fig, ax = plt.subplots(figsize=(8, 5.4))
-        colors = ["#2A9D8F" if t == "Categorical" else "#E76F51" for t in top15_rf["Type"][::-1]]
-        bars = ax.barh(top15_rf["Feature"][::-1], top15_rf["RF Importance"][::-1], color=colors)
-        ax.set_xlabel("Aggregated Gini Importance (Training Set)")
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
+        colors = ["#E07A5F" if t == "Categorical" else "#6C8EAD" for t in top15_rf["Type"][::-1]]
+        bars = ax.barh(top15_rf["Feature"][::-1], top15_rf["RF Importance"][::-1], color=colors, edgecolor="#E8DDD0")
+        ax.set_xlabel("Aggregated Gini Importance (Training Set)", fontweight="600")
         ax.set_ylabel("")
-        ax.set_title("Top 15 Predictors by Random Forest Importance")
+        ax.set_title("Top 15 Predictors by Random Forest Importance", fontweight="700", pad=10)
         for bar in bars:
             w = bar.get_width()
-            ax.text(w + 0.003, bar.get_y() + bar.get_height() / 2, f"{w:.3f}", va="center", fontsize=8.5)
+            ax.text(
+                w + 0.003,
+                bar.get_y() + bar.get_height() / 2,
+                f"{w:.3f}",
+                va="center",
+                fontsize=8.5,
+                fontweight="600",
+                color="#3D342F",
+            )
         ax.set_xlim(0, top15_rf["RF Importance"].max() * 1.18)
         plt.tight_layout()
         st.pyplot(fig)
@@ -994,19 +1346,24 @@ with tab5:
     with cm_col:
         short_labels = ["Healthy", "Mixed /\nComorbid", "Ear\nCondition", "Dermatitis\n(Skin)", "Ringworm\n(Fungal)"]
         fig, ax = plt.subplots(figsize=(7.6, 5.4))
+        fig.patch.set_facecolor("#FFFBF5")
+        ax.set_facecolor("#FFFBF5")
+        warm_cm_cmap = sns.light_palette("#E07A5F", as_cmap=True)
         sns.heatmap(
             results["cm"],
             annot=True,
             fmt="d",
-            cmap="Blues",
+            cmap=warm_cm_cmap,
             xticklabels=short_labels,
             yticklabels=short_labels,
-            linewidths=0.5,
+            linewidths=0.8,
+            linecolor="#FFFBF5",
+            cbar_kws={"shrink": 0.8},
             ax=ax,
         )
-        ax.set_xlabel("Predicted Diagnosis Group")
-        ax.set_ylabel("True Diagnosis Group")
-        ax.set_title(f"Confusion Matrix on Holdout Test Set (n = {len(results['y_test'])})")
+        ax.set_xlabel("Predicted Diagnosis Group", fontweight="600")
+        ax.set_ylabel("True Diagnosis Group", fontweight="600")
+        ax.set_title(f"Confusion Matrix on Holdout Test Set (n = {len(results['y_test'])})", fontweight="700", pad=10)
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
@@ -1113,7 +1470,7 @@ with tab6:
                 with target_col:
                     user_inputs[feat] = render_feature_widget(feat, key_prefix="secondary")
 
-        submitted = st.form_submit_button("Predict Diagnosis", type="primary")
+        submitted = st.form_submit_button("🐾 Predict Diagnosis", type="primary")
 
     if submitted:
         # Build a single-row DataFrame preserving the exact 34-column training schema
@@ -1136,10 +1493,76 @@ with tab6:
         )
         top_conf = float(prob_df.iloc[0]["Probability (%)"])
 
+        # Determine species avatar (feline vs canine)
+        chosen_species = user_inputs.get("species", "canine")
+        avatar_svg = CAT_AVATAR_SVG if chosen_species == "feline" else DOG_AVATAR_SVG
+
         if pred_class == "Healthy":
-            st.success(f"### Predicted Clinical Group: **{pred_class}**  (Confidence: {top_conf:.1f}%)")
+            st.markdown(
+                f"""
+                <div style="background-color: #EDF5F0;
+                            border: 1.5px solid #BDDAC5;
+                            border-radius: 16px;
+                            padding: 18px 22px;
+                            margin-bottom: 20px;
+                            display: flex;
+                            align-items: center;
+                            gap: 18px;
+                            box-shadow: 0 4px 12px rgba(107, 158, 120, 0.1);">
+                  <div style="flex-shrink: 0;">{avatar_svg}</div>
+                  <div style="flex-grow: 1;">
+                    <div style="display: inline-block; background-color: #6B9E78; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; margin-bottom: 6px;">
+                      🌿 Mutlu ve Sağlıklı Pati • Normal Muayene Bulgusu
+                    </div>
+                    <div style="font-size: 22px; font-weight: 800; color: #2D5A38; line-height: 1.2;">
+                      Tahmini Klinik Durum: {pred_class} <span style="font-size: 16px; font-weight: 600; color: #4A7A55;">(Güven: {top_conf:.1f}%)</span>
+                    </div>
+                    <div style="font-size: 13.5px; color: #4A5D4E; margin-top: 6px; line-height: 1.4;">
+                      Fiziksel muayene bulguları (lezyon yokluğu, normal koku ve kaşıntı seviyesi) sağlıklı kontrol hastası profiliyle tam uyumludur. Rutin koruyucu hekimlik takvimine devam edilmesi önerilir.
+                    </div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         else:
-            st.info(f"### Predicted Clinical Group: **{pred_class}**  (Confidence: {top_conf:.1f}%)")
+            guidance_map = {
+                "Ear Condition (Otitis / Mites)": "Kulak anatomisi ve akıntı bulguları otitis veya kulak uyuzu şüphesine işaret ediyor. Kulak sitolojisi (ear cytology) ve otoskopik muayene ile patojen türünün (bakteriyel, maya veya paraziter) netleştirilmesi önerilir.",
+                "Dermatitis (Skin)": "Deri yüzeyinde papül/püstül, eritem veya kaşıntı bulguları dermatolojik reaksiyon düşündürüyor. Deri kazıntısı, sitolojik bant örneği ve gerekirse atopik/alerjik etken taraması yapılması önerilir.",
+                "Ringworm (Fungal)": "Halka lezyonlar (annular lesions) ve alopesi alanları fungal ringworm (dermatofitoz) şüphesini destekliyor. Wood lambası muayenesi ve fungal kültür/PCR testi ile doğrulanması, zoonoz riskine karşı izolasyon önerilir.",
+                "Mixed / Comorbid": "Hem kulak hem deri semptomlarının veya birden fazla patojenin bir arada bulunduğu karma/komorbid tablo tespit edildi. Eşzamanlı kulak ve deri sitolojisi yapılarak kombine tedavi protokolü planlanması önerilir.",
+            }
+            guidance = guidance_map.get(
+                pred_class,
+                "Detaylı klinik muayene ve sitolojik laboratuvar testleriyle tanının teyit edilmesi önerilir.",
+            )
+            st.markdown(
+                f"""
+                <div style="background-color: #FDF5F2;
+                            border: 1.5px solid #F5C6BA;
+                            border-radius: 16px;
+                            padding: 18px 22px;
+                            margin-bottom: 20px;
+                            display: flex;
+                            align-items: center;
+                            gap: 18px;
+                            box-shadow: 0 4px 12px rgba(224, 122, 95, 0.1);">
+                  <div style="flex-shrink: 0;">{avatar_svg}</div>
+                  <div style="flex-grow: 1;">
+                    <div style="display: inline-block; background-color: #E07A5F; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; margin-bottom: 6px;">
+                      🩺 Veteriner Ön Değerlendirme • Klinik Triage Uyarısı
+                    </div>
+                    <div style="font-size: 22px; font-weight: 800; color: #8A3E2A; line-height: 1.2;">
+                      Tahmini Klinik Durum: {pred_class} <span style="font-size: 16px; font-weight: 600; color: #B0533B;">(Güven: {top_conf:.1f}%)</span>
+                    </div>
+                    <div style="font-size: 13.5px; color: #6C4E44; margin-top: 6px; line-height: 1.4;">
+                      {guidance}
+                    </div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
         st.caption(
             f"**Model Reliability Context (Holdout Test Set, n = {len(results['y_test'])}):** "
@@ -1151,25 +1574,49 @@ with tab6:
         res_chart, res_tbl = st.columns([1.6, 1])
         with res_chart:
             fig, ax = plt.subplots(figsize=(7.5, 3.8))
+            fig.patch.set_facecolor("#FFFBF5")
+            ax.set_facecolor("#FFFBF5")
             bar_colors = [
-                "#2A9D8F" if cls == pred_class else "#A8DADC"
+                CLASS_PALETTE.get(cls, "#E07A5F") if cls == pred_class else "#D8CEBE"
                 for cls in prob_df["Diagnosis Group"][::-1]
             ]
             bars = ax.barh(
                 prob_df["Diagnosis Group"][::-1],
                 prob_df["Probability (%)"][::-1],
                 color=bar_colors,
+                edgecolor="#E8DDD0",
+                linewidth=1,
             )
-            ax.set_xlabel("Predicted Probability (%)")
+            ax.set_xlabel("Predicted Probability (%)", fontweight="600")
             ax.set_ylabel("")
-            ax.set_title("Class Probability Distribution (All 5 Diagnosis Groups)")
+            ax.set_title("Class Probability Distribution (All 5 Diagnosis Groups)", fontweight="700", pad=10)
             ax.set_xlim(0, 112)
             for bar in bars:
                 w = bar.get_width()
-                ax.text(w + 1.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}%", va="center", fontsize=9)
+                ax.text(
+                    w + 1.5,
+                    bar.get_y() + bar.get_height() / 2,
+                    f"{w:.1f}%",
+                    va="center",
+                    fontsize=9,
+                    fontweight="600",
+                    color="#3D342F",
+                )
             plt.tight_layout()
             st.pyplot(fig)
             plt.close(fig)
 
         with res_tbl:
             st.dataframe(prob_df, hide_index=True)
+
+# === FOOTER ===
+st.markdown(
+    """
+    <div style="margin-top: 48px; padding-top: 24px; border-top: 1.5px dashed #E8DDD0; text-align: center; color: #8C7E74; font-size: 13px;">
+      <div style="margin-bottom: 6px; font-size: 18px;">🐾 🩺 🐱 🐶 🐾</div>
+      <strong>Veterinary Clinical Diagnosis Classifier</strong> • Programming for Data Science (YBSB3003) Project<br/>
+      Developed by <strong>Hakan URAL</strong> (Student ID: <code>0515240030</code>) • Istanbul University, Faculty of Economics, Department of Management Information Systems
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
