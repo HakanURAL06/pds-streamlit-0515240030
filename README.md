@@ -1,119 +1,207 @@
-# 🩺 Veterinary Clinical Dermatology & Otitis Triage Classifier
+# 🐾 Veterinary Clinical Dermatology & Otitis Triage Classifier
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-E07A5F?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-ML%20Pipeline-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Live App](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-2EA44F?logo=streamlit&logoColor=white)](#)
+[![Live App](https://img.shields.io/badge/Live%20App-Streamlit%20Cloud-6B9E78?logo=streamlit&logoColor=white)](#)
 
-An end-to-end, leakage-free multi-class clinical decision-support web application built with **Python**, **scikit-learn**, and **Streamlit** to triage canine and feline dermatology and otitis cases into five clinically actionable diagnostic groups. Designed around strict patient-grouped validation (`GroupShuffleSplit`) and unified `ColumnTransformer` pipelines, the deployed Random Forest classifier achieves **92.13% holdout test accuracy** (**7.87% error rate**) across **372 completely unseen patients** with **zero patient-level data leakage**.
-
-**Live Application Link:** `[INSERT STREAMLIT APP URL]`
+An end-to-end, leakage-free multi-class clinical decision-support web application built with **Python**, **scikit-learn**, and **Streamlit** to triage canine and feline dermatology and otitis cases into five clinically actionable diagnostic groups. Powered by patient-grouped validation (`GroupShuffleSplit`) and unified `ColumnTransformer` pipelines, the deployed 34-feature Random Forest classifier achieves **92.13% holdout test accuracy** (**7.87% error rate**) across **372 completely unseen patients** with **zero patient-level data leakage**.
 
 | Project Metadata | Details |
 | :--- | :--- |
-| **Author** | **Hakan URAL** *(Sole Author, Data Scientist & ML Application Architect)* |
+| **Author & Project Lead** | **Hakan URAL** |
 | **Student Number** | `0515240030` |
-| **Institution** | Istanbul University, Faculty of Economics, Department of Management Information Systems (MIS) |
-| **Course** | Programming for Data Science (`YBSB3003`) — Assoc. Prof. Elif Kartal |
-| **Repository** | https://github.com/HakanURAL06/pds-streamlit-0515240030 |
+| **Department / University** | Department of Management Information Systems (MIS), Faculty of Economics, Istanbul University |
+| **Course & Instructor** | Programming for Data Science (`YBSB3003`) — Assoc. Prof. Elif Kartal |
+| **Live Streamlit App** | `[INSERT STREAMLIT APP URL]` |
+| **GitHub Repository** | https://github.com/HakanURAL06/pds-streamlit-0515240030 |
+| **Dataset Source** | `[INSERT DATASET SOURCE URL]` *(Creator/Owner: `[INSERT DATASET CREATOR / OWNER]`)* |
 
 ---
 
-## 🎯 Business Problem & Real-World Relevance
+## 1. Problem Definition, Dataset Summary & 6-Tab Application Architecture
 
-Dermatological and otic (ear) disorders—including bacterial and Malassezia (yeast) dermatitis, otitis externa, ear mites, fungal ringworm, and mixed comorbid infections—represent one of the highest-volume caseloads in small-animal veterinary practice. Because distinct etiologies frequently present with overlapping physical signs such as pruritus, erythema, crusting, alopecia, and abnormal ear discharge, inconsistent initial triage can delay targeted diagnostic workups (e.g., ear cytology, Wood's lamp screening, or fungal culture) and prolong patient discomfort. By synthesizing structured vital signs, patient demographics, and physical examination findings into calibrated five-class probability estimates, this application supports **veterinarians**, **veterinary clinical assistants**, and **animal hospitals** in standardizing case intake, flagging complex comorbid presentations early, and prioritizing confirmatory laboratory tests.
+### Business & Clinical Problem Statement
 
----
+Dermatological and otic (ear) conditions—including bacterial and yeast (*Malassezia*) dermatitis, otitis externa, ear mites, fungal ringworm (dermatophytosis), and mixed comorbid infections—constitute one of the most frequent reasons companion animals present to small-animal clinics. In daily veterinary practice, distinct etiologies share heavily overlapping clinical signs such as itching (pruritus), skin redness (erythema), crusts, hair loss (alopecia), and abnormal odor or discharge. Without structured triage, single versus comorbid infections can easily be confused during initial intake, delaying targeted diagnostic tests such as ear cytology, Wood's lamp examination, skin scrapings, or fungal cultures.
 
-## 🧭 My Role & End-to-End Contributions (CRISP-DM Ownership)
+This application translates structured physical examination records into calibrated five-class probability estimates to support:
+- **Veterinarians:** Rapid preliminary triage and probability-backed prioritization of confirmatory laboratory tests, especially when comorbid infections are suspected.
+- **Veterinary Clinical Assistants & Technicians:** Standardized intake documentation of lesion sites, odor profiles, and discharge types before the doctor enters the exam room.
+- **Animal Hospitals & Clinics:** Consistent clinical decision-support workflows that surface the highest-signal physical signs upfront without sacrificing full-feature predictive power.
 
-As the **Sole Author, Data Scientist & ML Application Architect**, I led every analytical, engineering, and deployment decision in this project—from selecting a clinically grounded dataset over standard textbook benchmarks to diagnosing subtle patient-level data leakage and shipping an interactive cloud web application. My contributions map directly to the **CRISP-DM** lifecycle:
+### Dataset Summary
 
-| CRISP-DM Phase | Ownership & Technical Decisions by Hakan URAL |
+Each row in [`data/vet_clinical_dataset.csv`](data/vet_clinical_dataset.csv) represents **one clinical dermatology/ear examination visit** for a canine or feline patient.
+
+| Dataset Property | Verified Value (Directly Audited from CSV & `app.py`) |
 | :--- | :--- |
-| **1. Business Understanding** | Deliberately moved beyond cliché course datasets (Iris, Titanic, Wine) to frame a realistic veterinary clinical triage problem where accurate multi-class screening has tangible operational value. |
-| **2. Data Understanding & Clinical Taxonomy Design** | Audited all **2,143 examination records** across 36 columns; identified **21 imbalanced raw `final_diagnosis` labels**—including singleton classes (`ear mites + bacterial otitis`, `yeast dermatitis + bacterial otitis`, `n = 1` each) that break stratified splitting—and engineered **5 clinically coherent target groups** (`diagnosis_group`). Uncovered hidden semantic missingness (`1,022` `"unknown"` records, 47.7%, in `ectoparasite_preventative` despite `0` technical `NaN`s) and transparently documented that all `643` records with `primary_location == "none"` correspond to `Healthy` check-ups. |
-| **3. Data Preparation & Leakage Prevention** | Discovered that `2,143` visits belong to `1,857` unique patients (`animal_id`), with **260 animals appearing across multiple visits**. Replaced naive random splitting with `GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)` grouped by `animal_id` to guarantee **0% patient overlap** (`0` shared IDs). Excluded `animal_id` and raw `final_diagnosis` from `X`, and encapsulated `SimpleImputer`, `OneHotEncoder(handle_unknown="ignore")`, and kNN `StandardScaler` inside `ColumnTransformer` + `Pipeline` objects fitted strictly on `X_train`. |
-| **4. Modeling & Feature Analysis** | Computed both aggregated **Random Forest Gini importance** and **Chi-Squared (`chi2`)** statistics exclusively on `(X_train, y_train)` to validate clinical signal alignment. Benchmarked scale-invariant **Random Forest (`n_estimators=200`)** against a properly scaled **kNN (`k=7`)** pipeline and evaluated a **Top-10 feature** subset vs. the full **34-feature** model before selecting the optimal architecture. |
-| **5. Evaluation & Clinical Interpretation** | Evaluated models on the unseen patient holdout set (`n = 432`) using **Accuracy**, **Error Rate (`1 - Accuracy`)**, and a **5×5 Confusion Matrix**, interpreting primary misclassification pairs (`Dermatitis (Skin)` vs. `Mixed / Comorbid`) from a clinical perspective. |
-| **6. UX Architecture & Cloud Deployment** | Architected a clean **6-tab Streamlit application** with a persistent model-monitoring sidebar (`st.sidebar`), `@st.cache_data`/`@st.cache_resource` caching, leak-free Matplotlib/Seaborn rendering, and a clinician-friendly Tab 6 prediction form (Top-10 primary findings upfront + 24 secondary findings pre-filled with training medians/modes inside `st.expander`), then verified and deployed on Streamlit Community Cloud. |
+| **Total Examination Records (Rows)** | `2,143` visits (`1,500` canine / `70.00%`; `643` feline / `30.00%`) |
+| **Unique Patients (`animal_id`)** | `1,857` unique animals (`1,597` single-visit + `260` repeat-visit animals with `2–4` visits: `237` with 2 visits, `20` with 3 visits, `3` with 4 visits) |
+| **Raw Columns** | `36` columns total: `4` numerical vital/demographic measurements + `30` categorical clinical/environmental attributes + `1` patient identifier (`animal_id`) + `1` raw diagnosis (`final_diagnosis`) |
+| **Model Predictors (`X`)** | `34` features (`4` numerical: `age_years`, `weight_kg`, `temperature_celsius`, `heart_rate_bpm`; `30` categorical attributes covering demographics, ear/skin anatomy, environment, preventative history, lesion site, odor, discharge, and lesions). Expands to `113` features (`4` numeric + `109` one-hot binary indicators) inside the training `Pipeline` |
+| **Target Variable (`y`)** | `diagnosis_group` — `5` clinically consolidated classes engineered from `21` raw `final_diagnosis` labels |
+| **Missing Values** | `0` technical `NaN` cells (`df.isnull().sum().sum() == 0`); `1,022` `"unknown"` records (`47.69%`) in `ectoparasite_preventative` documented and preserved as semantic missingness |
+| **Train / Test Split (`GroupShuffleSplit`)** | `1,711` training visits (`79.84%`, `1,485` unique patients) / `432` holdout test visits (`20.16%`, `372` unique patients) / **`0` shared `animal_id` overlap** |
 
-**Key Engineering Highlights:**
-- **Zero Patient Leakage Verified:** `1,485` unique patients in training (`1,711` visits) and `372` unique patients in testing (`432` visits) with **`0` overlapping `animal_id` values**.
-- **Single Source of Truth for Inference:** Tab 6 passes live clinician inputs through the exact same trained 34-feature `scikit-learn` `Pipeline` evaluated in Tab 5—eliminating train/serve skew.
-- **Scale-Aware Modeling Rationale:** Demonstrated a ~70× standard-deviation disparity between `temperature_celsius` (SD = `0.58`) and `heart_rate_bpm` (SD = `39.98`), justifying `StandardScaler` for distance-based kNN while leveraging Random Forest's scale invariance.
+### 6-Tab Application Architecture
 
----
+A **persistent sidebar (`st.sidebar`)** remains visible across every tab, displaying a boutique veterinary mascot badge alongside live metrics for the active 34-feature **Random Forest Classifier** (`92.13%` Test Accuracy, `7.87%` Test Error Rate), patient-grouped split dimensions, and the `0`-overlap leakage check.
 
-## 📊 Dataset Description & Source
-
-Each row in `data/vet_clinical_dataset.csv` represents **one canine or feline clinical dermatology/ear examination visit**.
-
-| Dataset Attribute | Verified Value |
+| Tab | Module & Analytical Scope |
 | :--- | :--- |
-| **Dataset Name** | Veterinary Clinical Dermatology & Otitis Dataset (`vet_clinical_dataset.csv`) |
-| **Creator / Owner** | `[INSERT DATASET CREATOR / OWNER]` |
-| **Source URL** | `[INSERT DATASET SOURCE URL]` |
-| **License & Ethics Note** | Publicly available anonymized veterinary clinical dataset; contains no personally identifiable human or owner data. |
-| **Dimensions** | `2,143` rows × `36` raw columns |
-| **Patient Cardinality** | `1,857` unique `animal_id` patients (`260` repeat-visit patients; `animal_id` used strictly for grouping and excluded from `X`) |
-| **Model Predictors (`X`)** | `34` features: **4 numerical** (`age_years`, `weight_kg`, `temperature_celsius`, `heart_rate_bpm`) + **30 categorical** clinical, anatomical, and environmental findings (`113` total features after training-only One-Hot Encoding: `4` numeric + `109` binary indicators) |
-| **Missingness Audit** | `0` technical `NaN` cells (`isnull().sum() == 0`); `1,022` `"unknown"` entries (`47.7%`) in `ectoparasite_preventative` retained explicitly as semantic missingness |
-| **Strongest Numeric Correlation** | `weight_kg` vs. `heart_rate_bpm`: `r = -0.555` (species & body-size physiology: felines avg. `4.08 kg` / `181.1 bpm` vs. canines avg. `12.60 kg` / `118.3 bpm`) |
-
-### Clinical Target Grouping (`final_diagnosis` → `diagnosis_group`)
-
-To resolve extreme sparsity among the 21 raw diagnosis strings and produce clinically actionable triage categories, the target variable `diagnosis_group` was constructed as follows (with raw `final_diagnosis` dropped from `X` to prevent target leakage):
-
-| Clinical Group (`diagnosis_group`) | Mapping Rule from Raw `final_diagnosis` | Records | Share (%) |
-| :--- | :--- | :---: | :---: |
-| **Healthy** | `final_diagnosis == "ah"` *(also matches all 643 `primary_location == "none"` visits)* | 643 | 30.00% |
-| **Mixed / Comorbid** | Contains `"+"` *(any co-occurring skin and/or ear conditions)* | 570 | 26.60% |
-| **Ear Condition (Otitis / Mites)** | Single diagnosis containing `"otitis"` or `"ear mites"` | 407 | 18.99% |
-| **Dermatitis (Skin)** | Single bacterial, yeast, or atopic dermatitis diagnosis | 278 | 12.97% |
-| **Ringworm (Fungal)** | Single diagnosis containing `"ringworm"` | 245 | 11.43% |
-| **Total** | **21 raw diagnoses → 5 clinical triage classes** | **2,143** | **100.00%** |
-
----
-
-## 🧩 Application Architecture (6-Tab Workflow) & Model Performance
-
-A **persistent sidebar (`st.sidebar`)** remains visible across all six tabs, continuously reporting the active classifier (`Random Forest Classifier`, 34 features), holdout **Test Accuracy**, **Test Error Rate (`1 - Accuracy`)**, Train/Test split counts, and the `0`-overlap patient integrity check.
-
-- **Tab 1 — Data Overview:** Presents the clinical problem statement, dataset schema, `head(15)` table, column data types and roles, numerical `describe()` statistics, and the 5-class target distribution chart with grouping rationale.
-- **Tab 2 — Data Visualization:** Provides interactive **Scatter Plot**, **Histogram**, and **Box Plot** views paired with structured statistical and veterinary interpretations showing why vital signs alone overlap across classes.
-- **Tab 3 — Data Pre-processing:** Documents five leakage-free preprocessing analyses with before/after evidence: numerical correlation heatmap, technical vs. semantic missingness (`ectoparasite_preventative`), domain-based age discretization (`age_years` into 4 veterinary life stages), training-only One-Hot Encoding dimensionality (`30 → 109` categorical indicators), and numerical scale comparison.
-- **Tab 4 — Feature Importance & Selection:** Computes training-only aggregated **Random Forest importance** and **Chi-Squared (`chi2`)** rankings (both agreeing on the exact same top 4 clinical features: `primary_location`, `odor_profile`, `pruritus_level`, `erythema_level`) and benchmarks all 34 features against the Top-10 subset.
-- **Tab 5 — Classification Model:** Verifies the `GroupShuffleSplit` (`1,711` train / `432` test, `0` shared `animal_id`), justifies the Random Forest pipeline against a scaled kNN benchmark, reports Accuracy and Error Rate, and analyzes the holdout **Confusion Matrix**.
-- **Tab 6 — Make a Prediction:** Offers an interactive `st.form` surfacing the **Top 10 clinical predictors** (`primary_location`, `odor_profile`, `pruritus_level`, `erythema_level`, `alopecia`, `papules_pustules`, `greasy_seborrhea`, `annular_lesions`, `crusts_scale`, `black_greasy`) upfront and 24 pre-filled secondary findings inside an optional expander, outputting the predicted class and all 5 class probabilities (`predict_proba`).
+| **🐾 Tab 1 — Data Overview** | Clinical problem framing, dataset structure metrics, `head(15)` data preview, column data types and modeling roles, numerical `describe()` statistics, transparent note on `primary_location == "none"` (`643/643` Healthy), and 5-class target distribution chart. |
+| **📊 Tab 2 — Data Visualization** | Interactive **Scatter Plot** (selectable X/Y axes and grouping by diagnosis or species), **Histogram + KDE** (with mean/median lines and skewness), and **Box Plot** across all 5 clinical classes, each paired with biological and diagnostic interpretations. |
+| **🧼 Tab 3 — Data Pre-processing** | Before-and-after documentation of 5 leakage-free checks: numerical Pearson correlation heatmap, technical `NaN` vs. semantic `"unknown"` missingness audit, domain-based `age_years` life-stage binning, training-only `OneHotEncoder` dimensionality expansion (`30 → 109`), and numerical scale comparison (`StandardScaler` rationale). |
+| **⭐ Tab 4 — Feature Importance & Selection** | Training-set-only aggregated **Random Forest Gini importance** (top 15 horizontal bar chart + full 34-feature table), **Chi-Squared (`chi2`)** statistical cross-check on categorical predictors, and a controlled **All-34 vs. Top-10** holdout experiment. |
+| **🤖 Tab 5 — Classification Model** | Patient-grouped `GroupShuffleSplit` verification (`0` patient overlap), Random Forest vs. scaled kNN benchmark comparison, Test Accuracy & Test Error Rate reporting, and a 5×5 holdout **Confusion Matrix** with clinical error analysis. |
+| **🩺 Tab 6 — Make a Prediction** | Clinician-friendly `st.form` presenting the **Top-10 clinical predictors** upfront and the remaining **24 secondary attributes** pre-filled with training medians/modes inside `st.expander`, generating live class predictions, species-specific Cat/Dog SVG triage cards, and full 5-class probability bars (`predict_proba`). |
 
 ### Verified Holdout Test Set Performance (`n = 432` Visits, `372` Unseen Patients)
 
-All models below were trained and evaluated on the **exact same patient-grouped 80/20 split** (`random_state=42`, `0` overlapping `animal_id`) inside leakage-free `scikit-learn` `Pipeline` objects:
+All three configurations below were trained and evaluated on the **exact same patient-grouped 80/20 split** (`random_state=42`, `0` shared `animal_id`) inside leakage-free `scikit-learn` `Pipeline` objects:
 
-| Model Configuration | Features Used | Numerical Scaling | Test Accuracy (%) | Test Error Rate (`1 - Acc`) | Role in App |
+| Model Configuration | Input Features | Numerical Scaling | Test Accuracy (%) | Test Error Rate (`1 - Acc`) | Role in Application |
 | :--- | :---: | :--- | :---: | :---: | :--- |
-| **Random Forest (`n_estimators=200`)** | **34** *(113 encoded)* | Not required (tree-based) | **92.13%** | **7.87%** | **Primary Deployed Model** |
-| Random Forest (`n_estimators=200`) | 10 *(Top-10 from `X_train`)* | Not required (tree-based) | 88.43% | 11.57% | Feature Selection Comparison |
-| k-Nearest Neighbors (`n_neighbors=7`) | 34 *(113 encoded)* | `StandardScaler` (fit on `X_train`) | 80.09% | 19.91% | Distance-Based Benchmark |
+| **Random Forest (`n_estimators=200`)** | **34** *(113 encoded)* | Not required (tree-based) | **92.13%** | **7.87%** | **Selected Main Deployed Model** |
+| Random Forest (`n_estimators=200`) | 10 *(Top-10 from `X_train`)* | Not required (tree-based) | 88.43% | 11.57% | Feature Selection Comparison (Tab 4) |
+| k-Nearest Neighbors (`n_neighbors=7`) | 34 *(113 encoded)* | `StandardScaler` (fit on `X_train`) | 80.09% | 19.91% | Distance-Based Benchmark (Tab 5) |
 
-> **Confusion Matrix Highlight:** On the holdout test set, the primary Random Forest achieves **100% recall** on `Healthy` (`116/116`), **98.8% recall** on `Ear Condition (Otitis / Mites)` (`82/83`), and **94.2% recall** on `Ringworm (Fungal)` (`49/52`). Residual errors occur predominantly between `Dermatitis (Skin)` and `Mixed / Comorbid`, reflecting clinical presentations where one infection dominates milder secondary signs.
+> **Holdout Confusion Matrix Breakdown (`398 / 432` correct):** The deployed Random Forest achieves **100.00% recall** on `Healthy` (`116/116`), **98.80% recall** on `Ear Condition (Otitis / Mites)` (`82/83`), **94.23% recall** on `Ringworm (Fungal)` (`49/52`), **86.32% recall** on `Mixed / Comorbid` (`101/117`), and **78.12% recall** on `Dermatitis (Skin)` (`50/64`). Residual misclassifications occur primarily between `Dermatitis (Skin)` and `Mixed / Comorbid` (`12` Dermatitis → Mixed/Comorbid; `4` Mixed/Comorbid → Dermatitis) and between `Mixed / Comorbid` and `Ear Condition` (`8` cases), reflecting clinical cases where one primary infection masks milder secondary symptoms.
 
 ---
 
-## 📁 Repository Structure & Running Locally
+## 2. Methodology & Design Rationale — What We Did and Why
+
+Every modeling, preprocessing, validation, and UX choice in this project was grounded in empirical inspection of `data/vet_clinical_dataset.csv` and strict adherence to zero-leakage machine learning practices.
+
+### 2.1. Non-Cliché Topic & Multi-Class Triage Framing
+
+- **What Was Done:** Selected a realistic 36-column companion-animal clinical dermatology and otitis dataset instead of canonical textbook datasets (Iris, Titanic, Wine, Breast Cancer), and formulated the problem as **5-class clinical triage** (`diagnosis_group`) rather than binary "Healthy vs. Sick" classification.
+- **Why It Was Necessary:** Exploratory auditing revealed that all **`643`** visits with `primary_location == "none"` correspond **100% identically** to the `Healthy` (`ah`) class. A binary Healthy-vs.-Sick classifier would therefore reduce to a trivial single-feature rule (`primary_location == "none"` → 100% accuracy) with zero clinical decision-support value.
+- **Technical & Clinical Impact:** Framing the task as a 5-class problem forces the classifier to learn nuanced combinations of odor profiles, discharge textures, lesion morphologies, and anatomical distributions to distinguish **single-etiology diseases** (ear conditions, skin dermatitis, fungal ringworm) from **complex comorbid infections**, delivering genuine clinical utility.
+
+### 2.2. Clinical Target Grouping (`final_diagnosis` → `diagnosis_group`)
+
+- **What Was Done:** Consolidated the **21 raw `final_diagnosis` strings** into **5 clinically meaningful diagnostic groups** (`diagnosis_group`) via deterministic domain rules in `map_diagnosis_group()`, and strictly excluded raw `final_diagnosis` from the predictor matrix `X`.
+
+| Priority | Mapping Rule on Raw `final_diagnosis` | Engineered Target (`diagnosis_group`) | Records | Share (%) |
+| :---: | :--- | :--- | :---: | :---: |
+| 1 | `final_diagnosis == "ah"` | **Healthy** | 643 | 30.00% |
+| 2 | `"+" in final_diagnosis` | **Mixed / Comorbid** | 570 | 26.60% |
+| 3 | `"otitis" in final_diagnosis or "ear mites" in final_diagnosis` | **Ear Condition (Otitis / Mites)** | 407 | 18.99% |
+| 4 | `"ringworm" in final_diagnosis` | **Ringworm (Fungal)** | 245 | 11.43% |
+| 5 | All remaining single skin diagnoses (bacterial, yeast, atopic dermatitis) | **Dermatitis (Skin)** | 278 | 12.97% |
+| — | **Total** | **5 Clinically Actionable Triage Groups** | **2,143** | **100.00%** |
+
+- **Why It Was Necessary:** The raw `final_diagnosis` column contains extreme class fragmentation, including **singleton classes with only 1 observation each**—`ear mites + bacterial otitis` (`n = 1`) and `yeast dermatitis + bacterial otitis` (`n = 1`)—as well as sparse comorbid combinations such as `ringworm + ear mites` (`n = 6`). Keeping 21 raw labels crashes stratified splitting (`stratify=y` fails on single-row classes), produces a 21×21 unreadable confusion matrix, and renders evaluation metrics statistically unstable. Furthermore, leaving `final_diagnosis` inside `X` would create direct **target leakage**.
+- **Technical & Clinical Impact:** Creates a statistically well-populated 5-class target (smallest class `n = 245`, `11.43%`), produces interpretable 5×5 confusion matrices and probability charts, aligns with real veterinary diagnostic pathways (ear cytology vs. skin scraping vs. fungal Wood's lamp/culture vs. multi-system workup), and guarantees zero target leakage.
+
+### 2.3. Removing `animal_id` & Patient-Level Splitting (`GroupShuffleSplit`)
+
+- **What Was Done:** Excluded `animal_id` from all predictor matrices `X` and replaced standard row-wise `train_test_split` with `GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)` grouped by `groups=df["animal_id"]`. Programmatically verified `len(train_animals.intersection(test_animals)) == 0` and surfaced this audit check directly in both the persistent sidebar and Tab 5.
+- **Why It Was Necessary:** Data auditing uncovered that the `2,143` visits come from only **`1,857` unique `animal_id` patients**, with **`260` animals visiting the clinic between 2 and 4 times** (`237` with 2 visits, `20` with 3 visits, `3` with 4 visits). Under a naive random row split, repeat visits from the exact same pet (sharing identical breed, species, ear/skin anatomy, environment, and baseline physiology) would land in both training and test sets, allowing models to memorize individual animals and report artificially inflated accuracy.
+- **Technical & Clinical Impact:** Produces a clean holdout split of **`1,711` training rows (`1,485` unique patients)** and **`432` test rows (`372` unique patients)** with **0% patient overlap**, ensuring that reported test accuracy (`92.13%`) genuinely measures generalization to **brand-new patients** entering the clinic.
+
+### 2.4. Exploratory Visualization Strategy (Tab 2 — Scatter, Histogram, Box Plot)
+
+- **What Was Done:** Paired three complementary interactive chart families—**Scatter Plot** (bivariate relationships colored by diagnosis or species), **Histogram with KDE & Mean/Median markers** (univariate shape and skewness), and **Box Plot across all 5 classes** (inter-class separation and outliers)—to examine the four numerical patient variables (`age_years`, `weight_kg`, `temperature_celsius`, `heart_rate_bpm`).
+- **Why It Was Necessary:** Each chart answers a distinct diagnostic question:
+  1. The **Scatter Plot** exposes the strong negative correlation between `weight_kg` and `heart_rate_bpm` (`r = -0.555`), which when colored by `species` reveals physiological allometry rather than disease status: felines (`n = 643`) average **`4.08 kg`** and **`181.09 bpm`**, whereas canines (`n = 1,500`) average **`12.60 kg`** and **`118.34 bpm`**.
+  2. The **Histogram** documents distribution asymmetry—strongly right-skewed `weight_kg` (`skew = 1.63`, median `6.70 kg` vs. mean `10.05 kg`), moderately right-skewed `age_years` (`skew = 0.79`), nearly symmetric `temperature_celsius` (`skew = -0.19`, centered at `38.55 °C`), and bimodal-tending `heart_rate_bpm` (`skew = 0.36`, canine vs. feline pulse bands).
+  3. The **Box Plots** prove that medians and interquartile ranges (IQRs) overlap heavily across all 5 clinical classes for every numerical variable.
+- **Technical & Clinical Impact:** Empirically proves early in the EDA phase that **vital signs and basic demographics alone cannot classify skin and ear conditions**—directly explaining why categorical physical examination signs dominate Tab 4 feature importance and motivating a tree-based ensemble capable of leveraging high-dimensional categorical symptom interactions.
+
+### 2.5. Technical vs. Semantic Missing Value Analysis
+
+- **What Was Done:** Audited the dataset for both technical missingness (`df.isnull().sum().sum()`) and domain-level **semantic missingness**, displaying side-by-side before/after audit tables and charts in Tab 3. Explicitly preserved `"unknown"` in `ectoparasite_preventative` as its own one-hot encoded category while still retaining a training-fitted `SimpleImputer` inside the `Pipeline`.
+- **Why It Was Necessary:** A superficial `.isnull().sum()` check returns **`0` missing cells across all 36 columns**. However, deep inspection of categorical values revealed that **`1,022` out of `2,143` records (`47.69%`)** record `ectoparasite_preventative == "unknown"` (compared to `474` confirmed `"none"` / `22.12%` and `647` known products across `9` brands / `30.19%`). Dropping `"unknown"` rows would erase nearly half the dataset, whereas blindly imputing them with the mode would fabricate unverified medical history.
+- **Technical & Clinical Impact:** Preserves full sample size (`2,143` visits) and retains informative clinical missingness signal (an owner unsure of flea/tick preventative history differs clinically from an owner confirming `"none"` or a specific brand), while the pipeline's `SimpleImputer` (median for numeric, most frequent for categorical) safeguards production inference against any future null inputs.
+
+### 2.6. Leakage-Free Domain Discretization (`age_years` Binning)
+
+- **What Was Done:** Discretized continuous `age_years` (`0.10–14.70` years) into **4 standard veterinary life stages** using fixed clinical cutoffs (`[0, 1, 3, 7, 100]` with `right=False`): `Puppy/Kitten (<1 yr)` (`539` / `25.15%`), `Young Adult (1–3 yrs)` (`450` / `21.00%`), `Adult (3–7 yrs)` (`625` / `29.16%`), and `Senior (7+ yrs)` (`529` / `24.69%`), while keeping raw continuous `age_years` for tree splits in the Random Forest model.
+- **Why It Was Necessary:** Data-driven binning methods (such as `pd.qcut` or `KBinsDiscretizer` fitted on the full dataset) compute quantile boundaries from all rows, silently leaking test-set distribution statistics if applied before splitting. Fixed veterinary age thresholds depend solely on domain knowledge, never on sample quantiles or target labels.
+- **Technical & Clinical Impact:** Guarantees **100% leakage-free discretization** with well-balanced cohort sizes (`450–625` records per life stage) for clinical reporting (e.g., juvenile susceptibility to ringworm and ear mites) without discarding fine-grained numeric split thresholds for the classifier.
+
+### 2.7. Categorical Encoding, Scale Check & Normalization Decision
+
+- **What Was Done:** Encoded all **30 nominal/categorical predictors** using `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` fitted strictly on `X_train`, expanding `30` raw categorical columns into **`109` binary indicator columns** (`113` total features including the `4` numerical variables). Audited all 4 numerical feature scales (`temperature_celsius`: `36.30–41.00 °C`, range `4.70`, SD `0.58`; `age_years`: `0.10–14.70 yrs`, range `14.60`, SD `3.58`; `weight_kg`: `0.70–47.20 kg`, range `46.50`, SD `8.63`; `heart_rate_bpm`: `60.00–250.00 bpm`, range `190.00`, SD `39.98`).
+- **Why It Was Necessary:** Nominal clinical categories (e.g., `breed`, `odor_profile`, `primary_location`) have no mathematical ordering, so label-encoding them as integers would impose artificial ordinal distances. Moreover, `heart_rate_bpm` has a **~69× larger standard deviation** (`39.98`) than `temperature_celsius` (`0.58`):
+  - For **distance-based models (`kNN`)**, unscaled Euclidean distances would be completely dominated by heart rate and drown out body temperature and age; therefore, `StandardScaler()` fitted on `X_train` is **mandatory**.
+  - For **tree-based models (`RandomForestClassifier`)**, splits evaluate one feature at a time using monotonic thresholds, making Random Forest **mathematically scale-invariant**—so numerical scaling is unnecessary and omitted to preserve interpretable native units.
+- **Technical & Clinical Impact:** Prevents arbitrary ordinal distortion, gracefully handles unseen categories at inference time (`handle_unknown="ignore"`), and ensures a methodologically fair comparison between scaled kNN and scale-invariant Random Forest.
+
+### 2.8. Strict No-Data-Leakage Pipeline Architecture (`ColumnTransformer` + `Pipeline`)
+
+- **What Was Done:** Encapsulated all data-dependent transformations (`SimpleImputer`, `OneHotEncoder(handle_unknown="ignore")`, and kNN `StandardScaler`) together with the estimator inside unified `scikit-learn` `ColumnTransformer` + `Pipeline` objects (`build_rf_pipeline()` and `build_knn_pipeline()`).
+- **Why It Was Necessary:** Performing imputation, scaling, or one-hot encoding on the full dataset prior to `GroupShuffleSplit` leaks test-set medians, modes, means, standard deviations, and rare category vocabularies into the training phase. Separately preprocessing Tab 6 user inputs would also risk train/serve skew.
+- **Technical & Clinical Impact:** Every transformer is fitted **exclusively on `X_train` (`n = 1,711`)** via `.fit(X_train, y_train)` and applied identically via `.predict()` / `.predict_proba()` to both the holdout `X_test` (`n = 432`) and live Tab 6 patient submissions—establishing a single, auditable, leakage-free inference pipeline.
+
+### 2.9. Training-Set-Only Feature Importance & Dual Validation (Tab 4)
+
+- **What Was Done:** Computed **aggregated Random Forest Gini importance** (summing the importances of each categorical predictor's one-hot child columns back to the `34` original feature names) and cross-validated categorical signal using an independent filter-based **Chi-Squared (`chi2`)** test—both strictly on `(X_train, y_train)`. Benchmarked a compact **Top-10 feature Random Forest** against the **full 34-feature Random Forest** on the unseen holdout set.
+- **Why It Was Necessary:** Computing feature importance on the full dataset leaks test labels into feature selection. Furthermore, raw Gini importance on one-hot encoded matrices fragments categorical importance across 109 dummy columns, hiding the true importance of multi-category clinical attributes like `primary_location` and `odor_profile`.
+- **Technical & Clinical Impact:**
+  - **Strong Cross-Method Agreement:** Both Random Forest and Chi-Squared rank the **exact same Top 4 clinical features in identical order**—`primary_location` (RF `0.2788`, χ² `3,400.58`, `p = 4.69e-255`), `odor_profile` (RF `0.0888`, χ² `1,207.07`, `p = 3.86e-71`), `pruritus_level` (RF `0.0804`, χ² `1,131.87`, `p = 1.83e-111`), and `erythema_level` (RF `0.0712`, χ² `1,091.28`, `p = 5.42e-104`)—and **9 of the Top 10** RF features appear in the Chi-Squared Top 12. Consistent with Tab 2 box plots, all 4 numerical vitals fall outside the Top 14 (`temperature_celsius` is #15 at `0.0157`).
+  - **Evidence-Based Retention Decision:** While the compact Top-10 model achieves **`88.43%`** accuracy (`11.57%` error), retaining all **34 features** raises holdout accuracy by **`+3.70` percentage points** to **`92.13%`** (`7.87%` error) because secondary signs (`hyperpigmentation`, `excoriations`, `broken_hairs`, `dry_coffee_ground`, `purulent_yellow_green`) sharpen boundaries between single and `Mixed / Comorbid` cases.
+
+### 2.10. Model Selection (Random Forest vs. kNN) & Clinician-Friendly Tab 6 UX / Theme Design
+
+- **What Was Done:**
+  1. **Model Selection:** Selected `RandomForestClassifier(n_estimators=200, random_state=42)` over the distance-based benchmark `KNeighborsClassifier(n_neighbors=7)` with `StandardScaler`.
+  2. **Tab 6 Form UX:** Surfaced the **Top-10 most important clinical features** (`primary_location`, `odor_profile`, `pruritus_level`, `erythema_level`, `alopecia`, `papules_pustules`, `greasy_seborrhea`, `annular_lesions`, `crusts_scale`, `black_greasy`) at the top of `st.form("prediction_form")`, while placing the remaining **24 secondary clinical/demographic inputs** inside a collapsible `st.expander` pre-populated with **training-set medians/modes**.
+  3. **Boutique Vet Frontend Theme:** Configured `.streamlit/config.toml` with a warm, high-contrast pastel veterinary palette (`#FFFBF5` ivory background, `#F4EDE4` warm latte sidebar, `#E07A5F` terracotta accent, `#3D342F` dark espresso text), unified all Matplotlib/Seaborn charts around a consistent 5-class palette (`#6B9E78`, `#E07A5F`, `#6C8EAD`, `#E9B872`, `#B56576`), and embedded **self-contained inline SVGs** for the hero banner, subtle background paw pattern, sidebar mascot, and species-specific (`feline` vs. `canine`) Tab 6 prediction cards.
+- **Why It Was Necessary:** High-dimensional one-hot clinical spaces (113 features) degrade Euclidean distance neighborhoods (curse of dimensionality), whereas Random Forest naturally captures non-linear rule conjunctions (e.g., `primary_location == 'ears'` + `odor_profile == 'yeasty|foul'` + `purulent_yellow_green == 'yes'` → `Mixed / Comorbid`). On the UX side, forcing clinicians to fill 34 inputs every visit causes form fatigue, whereas dropping 24 features sacrifices `3.70%` accuracy. Finally, external image URLs (Unsplash/Imgur) risk broken links or slow loading in cloud deployments.
+- **Technical & Clinical Impact:** Random Forest outperforms scaled kNN by **`+12.04` percentage points** (`92.13%` vs. `80.09%`, cutting error rate from `19.91%` to `7.87%`). The two-tier Tab 6 form delivers **fast 10-field screening with full 34-feature accuracy**, and the inline-SVG warm theme ensures instant, zero-broken-link rendering and calm clinical readability on Streamlit Community Cloud.
+
+---
+
+## 3. Transparent Division of Work: Hakan URAL vs. AI Assistance
+
+In full accordance with Istanbul University MIS academic integrity standards and Section 6 (*AI Use Statement*) of the course project guidelines, the table below transparently documents every project stage—distinguishing **Hakan URAL's human ownership and analytical decisions**, **AI assistance (Gemini & Antigravity)**, and **Hakan's independent verification steps**.
+
+### 3.1. Item-by-Item Responsibility Matrix
+
+| Project Stage & Task | What Hakan URAL Did (Human Ownership & Decisions) | What AI Tools Did (Gemini & Antigravity Assistance) | How Hakan Verified & Validated the Output |
+| :--- | :--- | :--- | :--- |
+| **1. Topic Ideation & Dataset Selection** | Rejected cliché textbook datasets, framed a realistic veterinary dermatology/otitis triage problem, sourced and selected `vet_clinical_dataset.csv`, and confirmed compliance with course rubrics and data ethics. | **Gemini** reviewed dataset eligibility against course requirements and flagged potential structural risks (high raw class count, repeat patient IDs, semantic `"unknown"` strings). | Hakan inspected raw columns, species composition (`1,500` canine / `643` feline), class counts, and ethical anonymization directly in the CSV. |
+| **2. Clinical Taxonomy & Target Grouping (`21 → 5` Classes)** | Identified that 21 raw labels with singleton classes (`n = 1`) would break stratification and clinical clarity; designed and approved the 5-class clinical consolidation hierarchy (`diagnosis_group`) and mandated dropping `final_diagnosis` from `X`. | **Gemini & Antigravity** drafted the `map_diagnosis_group()` Python mapping function and summary distribution script. | Hakan cross-checked all 21 raw diagnoses against the 5 engineered groups to confirm 100% coverage (`2,143` rows) and medical coherence. |
+| **3. Data Auditing & Leakage Prevention (`GroupShuffleSplit`)** | Established zero patient-level leakage as a strict architectural rule upon discovering `260` repeat-visit animals (`2,143` visits / `1,857` unique IDs); mandated `animal_id` exclusion, `GroupShuffleSplit`, and `ColumnTransformer` + `Pipeline` encapsulation. | **Gemini & Antigravity** implemented the `GroupShuffleSplit(test_size=0.2, random_state=42)` integration and unified `Pipeline` constructors (`build_rf_pipeline`, `build_knn_pipeline`). | Hakan executed local runtime checks confirming `1,711` train / `432` test rows, `1,485` / `372` unique patients, and **`0` shared `animal_id` overlap**. |
+| **4. Exploratory Data Visualization (Tab 2)** | Selected the 3 complementary chart families (Scatter, Histogram, Box Plot), defined default axes (`weight_kg` vs. `heart_rate_bpm`) and grouping selectors (`diagnosis_group` vs. `species`), and directed the physiological/clinical narrative. | **Antigravity & Gemini** generated Matplotlib/Seaborn plotting code, `st.selectbox` interactive widget templates, and clean figure lifecycle handling (`plt.close(fig)`). | Hakan reviewed every plot interactively for axis labels, legend clarity, skewness/correlation accuracy (`r = -0.555`), and alignment with Tab 4 rankings. |
+| **5. Data Pre-processing & Scale Check (Tab 3)** | Decided to distinguish technical `NaN`s (`0`) from semantic `"unknown"` (`1,022` / `47.69%`), selected fixed veterinary age cutoffs (`<1`, `1–3`, `3–7`, `7+`), and defined the normalization rationale (`StandardScaler` for kNN vs. scale-invariant RF). | **Antigravity & Gemini** coded the before/after audit tables, Pearson correlation heatmap, life-stage binning chart, and encoding dimensionality summary (`30 → 109`). | Hakan cross-verified all pre/post counts, min/max/SD statistics, and life-stage totals directly against `data/vet_clinical_dataset.csv`. |
+| **6. Feature Importance & Selection (Tab 4)** | Mandated training-set-only importance computation (`X_train`, `y_train`), requested dual validation via aggregated RF Gini importance + Chi-Squared (`chi2`), and designed the Top-10 vs. All-34 ablation experiment. | **Antigravity & Gemini** wrote the one-hot importance aggregation loop back to original column names, `chi2` computation, and horizontal bar visualization. | Hakan validated clinical plausibility (top 4 exact agreement across both methods) and verified the `+3.70%` accuracy gain justifying retention of all 34 predictors. |
+| **7. Model Training & Evaluation (Tab 5)** | Chose Random Forest (`n_estimators=200`) as the primary model and scaled kNN (`k=7`) as the comparative benchmark; specified Accuracy, Error Rate (`1 - Accuracy`), and 5×5 Confusion Matrix reporting without cherry-picking. | **Antigravity & Gemini** implemented `@st.cache_resource` model caching, evaluation metric computation, benchmark table rendering, and the Confusion Matrix heatmap. | Hakan verified that metrics (`92.13%` RF vs. `80.09%` kNN) were computed strictly on unseen patients (`n = 432`) and inspected class-level recalls and error pairs. |
+| **8. Prediction Interface & Boutique Vet Frontend Theme (Tab 6 & UI/UX)** | Directed the warm, pet-friendly boutique veterinary clinic aesthetic, specified the Top-10 primary + 24 pre-filled `st.expander` form UX, requested species-aware Cat/Dog result cards, and required persistent sidebar monitoring. | **Antigravity & Gemini** created `.streamlit/config.toml`, custom CSS metric/tab styling, zero-external-link inline SVGs (hero pets, paw background, mascot, species avatars), and unified Matplotlib palettes. | Hakan launched the app locally across screen sizes and ran automated `AppTest` checks to verify all 6 tabs, live form predictions, dynamic SVG cards, and text contrast. |
+| **9. Documentation, GitHub Management & Cloud Deployment** | Managed the public `pds-streamlit-0515240030` GitHub repository, organized project structure, verified dependency hygiene, deployed the live application to Streamlit Community Cloud, and assumed full academic responsibility. | **Gemini & Antigravity** assisted in structuring `README.md` sections, Markdown tables, and `requirements.txt` verification checks. | Hakan audited every number in `README.md` against `app.py` and raw CSV outputs, reviewed the AI Use Statement, and tested the live deployed app in an incognito browser window. |
+
+### 3.2. Formal AI Use Statement
+
+In strict compliance with Istanbul University's academic integrity policies and the *Programming for Data Science (YBSB3003)* project guidelines, generative AI tools were utilized strictly as **technical, coding, and documentation assistants** under continuous human direction:
+- **Gemini** was used for architectural brainstorming, methodological risk checks (identifying data-leakage vectors and rare-class constraints), and structuring technical documentation.
+- **Antigravity** was used for Python/Streamlit implementation acceleration, `scikit-learn` `ColumnTransformer`/`Pipeline` syntax assembly, `.streamlit/config.toml` theming, custom CSS/inline-SVG frontend styling, and automated debugging.
+
+All **problem framing, clinical taxonomy rules, leakage-prevention mandates (`GroupShuffleSplit`), model selection criteria, evaluation interpretation, and final deployment decisions** were owned, directed, and validated by **Hakan URAL**. Every line of code in [`app.py`](app.py) was reviewed and understood by the author, verified locally against the raw dataset with zero metric manipulation, and confirmed to run end-to-end without errors.
+
+---
+
+## 4. Repository Structure, Local Setup & References
+
+### Repository Structure
 
 ```text
 pds-streamlit-0515240030/
-├── app.py                        # Main 6-tab Streamlit web application (relative paths only)
-├── requirements.txt              # Minimal production dependencies
-├── README.md                     # Project documentation, methodology, references & AI statement
-├── .gitignore                    # Excludes local virtual environments and cache artifacts
-└── data/
-    └── vet_clinical_dataset.csv  # Veterinary clinical dermatology & otitis dataset (2,143 rows)
+├── .streamlit/
+│   └── config.toml               # Warm Boutique Vet Clinic pastel theme configuration
+├── data/
+│   └── vet_clinical_dataset.csv  # Veterinary clinical dermatology & otitis dataset (2,143 × 36)
+├── app.py                        # Main 6-tab Streamlit application (strictly relative paths)
+├── requirements.txt              # Minimal production dependencies (6 core libraries)
+├── README.md                     # Comprehensive documentation, methodology, division of work & references
+└── .gitignore                    # Excludes local virtual environments and cache files
 ```
 
-### Run Locally in 4 Steps
+### Running Locally
 
 ```bash
 # 1. Clone the repository
@@ -124,37 +212,27 @@ cd pds-streamlit-0515240030
 python3 -m venv .venv
 source .venv/bin/activate        # On Windows: .venv\Scripts\activate
 
-# 3. Install dependencies
+# 3. Install required packages
 pip install -r requirements.txt
 
 # 4. Launch the Streamlit web application
 streamlit run app.py
 ```
 
-The application will open automatically in your default browser at `http://localhost:8501`.
+The application opens automatically in your browser at `http://localhost:8501`.
 
----
+### References
 
-## 📚 References
-
-- **Dataset:** `[INSERT DATASET CREATOR / OWNER]`. *Veterinary Clinical Dermatology & Otitis Dataset (`vet_clinical_dataset.csv`)*. Available at: `[INSERT DATASET SOURCE URL]`
-- **CRISP-DM Methodology:**
+- **Dataset Source:**
+  - `[INSERT DATASET CITATION & URL]` *(Dataset Creator/Owner: `[INSERT DATASET CREATOR / OWNER]`)*
+- **Course & Data Mining Methodology:**
+  - Kartal, E. *Programming for Data Science (YBSB3003) Lecture Notes*. Department of Management Information Systems, Faculty of Economics, Istanbul University.
   - Shearer, C. (2000). *The CRISP-DM Model: The New Blueprint for Data Mining*. Journal of Data Warehousing, 5(4), 13–22.
   - Wirth, R., & Hipp, J. (2000). *CRISP-DM: Towards a Standard Process Model for Data Mining*. Proceedings of the 4th International Conference on the Practical Applications of Knowledge Discovery and Data Mining, 29–39.
-- **Open-Source Software & Documentation:**
+- **Official Library Documentation & Software Papers:**
   - Streamlit Inc. *Streamlit Documentation*. https://docs.streamlit.io/
-  - Pedregosa, F., et al. (2011). *Scikit-learn: Machine Learning in Python*. Journal of Machine Learning Research, 12, 2825–2830. https://scikit-learn.org/
-  - McKinney, W. (2010). *Data Structures for Statistical Computing in Python*. Proceedings of the 9th Python in Science Conference (Pandas). https://pandas.pydata.org/
-  - Harris, C. R., et al. (2020). *Array Programming with NumPy*. Nature, 585, 357–362. https://numpy.org/
-  - Hunter, J. D. (2007). *Matplotlib: A 2D Graphics Environment*. Computing in Science & Engineering, 9(3), 90–95. https://matplotlib.org/
+  - Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). *Scikit-learn: Machine Learning in Python*. Journal of Machine Learning Research, 12, 2825–2830. https://scikit-learn.org/stable/
+  - McKinney, W. (2010). *Data Structures for Statistical Computing in Python*. Proceedings of the 9th Python in Science Conference (Pandas), 56–61. https://pandas.pydata.org/docs/
+  - Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). *Array Programming with NumPy*. Nature, 585, 357–362. https://numpy.org/doc/
+  - Hunter, J. D. (2007). *Matplotlib: A 2D Graphics Environment*. Computing in Science & Engineering, 9(3), 90–95. https://matplotlib.org/stable/
   - Waskom, M. L. (2021). *seaborn: statistical data visualization*. Journal of Open Source Software, 6(60), 3021. https://seaborn.pydata.org/
-
----
-
-## 🤖 AI Use Statement (Academic Integrity & Verification)
-
-In accordance with course academic integrity guidelines, generative AI tools were used strictly as **coding and debugging assistants**, while all scientific, methodological, and architectural ownership remained with the author:
-
-- **Tools Used:** **Gemini** and **Antigravity**.
-- **Scope of Assistance:** Accelerating Streamlit UI layout boilerplate (`st.tabs`, `st.columns`, `st.form`, `st.expander`), verifying `scikit-learn` `ColumnTransformer` and `Pipeline` syntax, and resolving minor Python/Matplotlib formatting warnings.
-- **Author Ownership & Verification Process:** All core project decisions—including problem framing, dataset selection, consolidating the 21 raw diagnoses into 5 clinical categories (`diagnosis_group`), identifying repeat visits and preventing patient-level data leakage via `GroupShuffleSplit`, selecting evaluation metrics, benchmarking Random Forest against scaled kNN, and interpreting every visualization and confusion matrix—were authored and directed by **Hakan URAL**. Every line of code in `app.py` was reviewed and understood by the author, executed locally via `streamlit run app.py`, verified programmatically for **`0` shared `animal_id` overlap** between training and test sets, and tested end-to-end on **Streamlit Community Cloud** in an incognito browser session.
