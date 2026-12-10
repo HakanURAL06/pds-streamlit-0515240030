@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-E07A5F?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-ML%20Pipeline-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Live App](https://img.shields.io/badge/Live%20App-Streamlit%20Cloud-6B9E78?logo=streamlit&logoColor=white)](#)
+[![Live App](https://img.shields.io/badge/Live%20App-Streamlit%20Cloud-6B9E78?logo=streamlit&logoColor=white)](https://pds-app-0515240030.streamlit.app)
 
 An end-to-end, leakage-free multi-class clinical decision-support web application built with **Python**, **scikit-learn**, and **Streamlit** to triage canine and feline dermatology and otitis cases into five clinically actionable diagnostic groups. Powered by patient-grouped validation (`GroupShuffleSplit`) and unified `ColumnTransformer` pipelines, the deployed 34-feature Random Forest classifier achieves **92.13% holdout test accuracy** (**7.87% error rate**) across **372 completely unseen patients** with **zero patient-level data leakage**.
 
@@ -13,9 +13,10 @@ An end-to-end, leakage-free multi-class clinical decision-support web applicatio
 | **Student Number** | `0515240030` |
 | **Department / University** | Department of Management Information Systems (MIS), Faculty of Economics, Istanbul University |
 | **Course & Instructor** | Programming for Data Science (`YBSB3003`) — Assoc. Prof. Elif Kartal |
-| **Live Streamlit App** | `[INSERT STREAMLIT APP URL]` |
+| **Live Streamlit App** | https://pds-app-0515240030.streamlit.app |
 | **GitHub Repository** | https://github.com/HakanURAL06/pds-streamlit-0515240030 |
-| **Dataset Source** | `[INSERT DATASET SOURCE URL]` *(Creator/Owner: `[INSERT DATASET CREATOR / OWNER]`)* |
+| **Dataset Source** | [Veterinary Health Dataset — Kaggle](https://www.kaggle.com/datasets/blaineee/veterinary-health-and-parasitology-dataset) *(Version 6, `vet_clinical_dataset.csv`)* |
+| **Dataset Author & Owner** | **Author:** Lai Pili · **Owner:** Mekusmekus (`@blaineee`) · **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ---
 
@@ -34,8 +35,11 @@ This application translates structured physical examination records into calibra
 
 Each row in [`data/vet_clinical_dataset.csv`](data/vet_clinical_dataset.csv) represents **one clinical dermatology/ear examination visit** for a canine or feline patient.
 
-| Dataset Property | Verified Value (Directly Audited from CSV & `app.py`) |
+| Dataset Property | Verified Value (Directly Audited from Kaggle, CSV & `app.py`) |
 | :--- | :--- |
+| **Dataset Title & Subtitle** | **Veterinary Health Dataset** — *Veterinary dataset on pet and stray dermatological health in Metro Manila* (`vet_clinical_dataset.csv`, Version 6, `417.97 kB`) |
+| **Author, Owner & License** | **Author:** Lai Pili *(researcher focused on tropical veterinary healthcare, animal welfare analytics, and applying machine learning to real-world clinical datasets)* · **Owner:** Mekusmekus (`@blaineee`) · **License:** Attribution 4.0 International (**CC BY 4.0**) |
+| **Geographic, Temporal & Provenance Context** | Makati City, Metro Manila (NCR), Philippines (`09/30/2023 – 09/29/2026`); anonymized, augmented clinical records designed to mirror the statistical distributions, diagnostic correlations, and clinical features of real-world owned-pet and rescued-stray veterinary cases (no personally identifiable human/owner data) |
 | **Total Examination Records (Rows)** | `2,143` visits (`1,500` canine / `70.00%`; `643` feline / `30.00%`) |
 | **Unique Patients (`animal_id`)** | `1,857` unique animals (`1,597` single-visit + `260` repeat-visit animals with `2–4` visits: `237` with 2 visits, `20` with 3 visits, `3` with 4 visits) |
 | **Raw Columns** | `36` columns total: `4` numerical vital/demographic measurements + `30` categorical clinical/environmental attributes + `1` patient identifier (`animal_id`) + `1` raw diagnosis (`final_diagnosis`) |
@@ -224,7 +228,7 @@ The application opens automatically in your browser at `http://localhost:8501`.
 ### References
 
 - **Dataset Source:**
-  - `[INSERT DATASET CITATION & URL]` *(Dataset Creator/Owner: `[INSERT DATASET CREATOR / OWNER]`)*
+  - Pili, L. (Author), & Mekusmekus [`@blaineee`] (Owner). (2026). *Veterinary Health Dataset: Veterinary dataset on pet and stray dermatological health in Metro Manila* (`vet_clinical_dataset.csv`, Version 6) [Dataset]. Kaggle. https://www.kaggle.com/datasets/blaineee/veterinary-health-and-parasitology-dataset *(License: Attribution 4.0 International, CC BY 4.0)*
 - **Course & Data Mining Methodology:**
   - Kartal, E. *Programming for Data Science (YBSB3003) Lecture Notes*. Department of Management Information Systems, Faculty of Economics, Istanbul University.
   - Shearer, C. (2000). *The CRISP-DM Model: The New Blueprint for Data Mining*. Journal of Data Warehousing, 5(4), 13–22.

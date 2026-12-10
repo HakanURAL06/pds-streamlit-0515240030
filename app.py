@@ -592,8 +592,9 @@ with tab1:
     st.markdown(
         """
         **Project Title:** Veterinary Clinical Diagnosis Classifier for Companion Animal Dermatology & Otitis  
-        **Dataset:** Veterinary Clinical Dermatology and Otitis Dataset (`data/vet_clinical_dataset.csv`)  
-        **Dataset Source:** `[INSERT DATASET SOURCE URL]`
+        **Dataset:** *Veterinary Health Dataset* — Pet & Stray Dermatological Health in Metro Manila (`data/vet_clinical_dataset.csv`, Version 6)  
+        **Dataset Source:** [Kaggle — Veterinary Health Dataset](https://www.kaggle.com/datasets/blaineee/veterinary-health-and-parasitology-dataset)  
+        **Author / Owner / License:** **Lai Pili** (Author) | **Mekusmekus** (`@blaineee`, Owner) | Attribution 4.0 International (**CC BY 4.0**)
 
         Skin and ear disorders—such as bacterial or yeast dermatitis, otitis externa, ear mites, and fungal ringworm—are among the leading reasons dogs and cats visit veterinary clinics. Because many single and comorbid infections share overlapping symptoms like itching (pruritus), redness (erythema), odor, and hair loss (alopecia), accurate triage requires synthesizing dozens of physical examination clues. A transparent, machine-learning-based clinical decision support tool can help veterinarians screen presentations rapidly, prioritize targeted diagnostic tests (such as ear cytology or fungal cultures), and standardize case documentation.
         """
@@ -689,9 +690,9 @@ with tab1:
             edgecolor="#E8DDD0",
             linewidth=1,
         )
-        ax.set_xlabel("Number of Clinical Records", fontweight="600")
+        ax.set_xlabel("Number of Clinical Records", fontweight="bold")
         ax.set_ylabel("")
-        ax.set_title("Class Distribution of Clinical Diagnosis Groups (n = 2,143)", fontweight="700", pad=12)
+        ax.set_title("Class Distribution of Clinical Diagnosis Groups (n = 2,143)", fontweight="bold", pad=12)
         for bar in bars:
             width = bar.get_width()
             ax.text(
@@ -700,7 +701,7 @@ with tab1:
                 f"{int(width):,}",
                 va="center",
                 fontsize=9,
-                fontweight="600",
+                fontweight="bold",
                 color="#3D342F",
             )
         ax.set_xlim(0, class_df["Count"].max() * 1.15)
@@ -770,12 +771,12 @@ with tab2:
             linewidth=0.5,
             ax=ax,
         )
-        ax.set_xlabel(NUMERIC_LABELS[x_var], fontweight="600")
-        ax.set_ylabel(NUMERIC_LABELS[y_var], fontweight="600")
+        ax.set_xlabel(NUMERIC_LABELS[x_var], fontweight="bold")
+        ax.set_ylabel(NUMERIC_LABELS[y_var], fontweight="bold")
         ax.set_title(
             f"{NUMERIC_LABELS[x_var]} vs. {NUMERIC_LABELS[y_var]} Colored by "
             f"{'Diagnosis Group' if color_by == 'diagnosis_group' else 'Species'}",
-            fontweight="700",
+            fontweight="bold",
             pad=10,
         )
         ax.legend(
@@ -834,9 +835,9 @@ with tab2:
         med_val = df[hist_var].median()
         ax.axvline(mean_val, color="#B56576", linestyle="--", linewidth=2.0, label=f"Mean: {mean_val:.2f}")
         ax.axvline(med_val, color="#6B9E78", linestyle="-", linewidth=2.0, label=f"Median: {med_val:.2f}")
-        ax.set_xlabel(NUMERIC_LABELS[hist_var], fontweight="600")
-        ax.set_ylabel("Number of Records", fontweight="600")
-        ax.set_title(f"Distribution of {NUMERIC_LABELS[hist_var]}", fontweight="700", pad=10)
+        ax.set_xlabel(NUMERIC_LABELS[hist_var], fontweight="bold")
+        ax.set_ylabel("Number of Records", fontweight="bold")
+        ax.set_title(f"Distribution of {NUMERIC_LABELS[hist_var]}", fontweight="bold", pad=10)
         ax.legend(facecolor="#FFFFFF", edgecolor="#E8DDD0")
         plt.tight_layout()
         st.pyplot(fig)
@@ -899,8 +900,8 @@ with tab2:
             ax=ax,
         )
         ax.set_xlabel("")
-        ax.set_ylabel(NUMERIC_LABELS[box_var], fontweight="600")
-        ax.set_title(f"{NUMERIC_LABELS[box_var]} by Clinical Diagnosis Group", fontweight="700", pad=10)
+        ax.set_ylabel(NUMERIC_LABELS[box_var], fontweight="bold")
+        ax.set_title(f"{NUMERIC_LABELS[box_var]} by Clinical Diagnosis Group", fontweight="bold", pad=10)
         ax.tick_params(axis="x", rotation=18)
         plt.tight_layout()
         st.pyplot(fig)
@@ -955,7 +956,7 @@ with tab3:
             yticklabels=[NUMERIC_LABELS[c] for c in NUMERIC_COLS],
             ax=ax,
         )
-        ax.set_title("Pearson Correlation Matrix of Numerical Variables", fontweight="700", pad=10)
+        ax.set_title("Pearson Correlation Matrix of Numerical Variables", fontweight="bold", pad=10)
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
@@ -1024,16 +1025,16 @@ with tab3:
     ax2.set_facecolor("#FFFBF5")
     raw_prev = df["ectoparasite_preventative"].value_counts()
     ax1.barh(raw_prev.index[::-1], raw_prev.values[::-1], color="#6C8EAD", edgecolor="#557591")
-    ax1.set_title("Before: Raw ectoparasite_preventative Categories", fontweight="700")
-    ax1.set_xlabel("Records", fontweight="600")
+    ax1.set_title("Before: Raw ectoparasite_preventative Categories", fontweight="bold")
+    ax1.set_xlabel("Records", fontweight="bold")
 
     grouped_labels = ["Unknown\n(Semantic Missing)", "Confirmed None", "Known Product\n(9 Brands)"]
     grouped_vals = [unknown_count, none_count, known_prod_count]
     ax2.bar(grouped_labels, grouped_vals, color=["#E9B872", "#6B9E78", "#6C8EAD"], edgecolor="#E8DDD0")
-    ax2.set_title("After: Semantic Missingness Breakdown", fontweight="700")
-    ax2.set_ylabel("Records", fontweight="600")
+    ax2.set_title("After: Semantic Missingness Breakdown", fontweight="bold")
+    ax2.set_ylabel("Records", fontweight="bold")
     for idx, val in enumerate(grouped_vals):
-        ax2.text(idx, val + 20, f"{val:,}", ha="center", fontsize=9, fontweight="600", color="#3D342F")
+        ax2.text(idx, val + 20, f"{val:,}", ha="center", fontsize=9, fontweight="bold", color="#3D342F")
     ax2.set_ylim(0, max(grouped_vals) * 1.15)
     plt.tight_layout()
     st.pyplot(fig)
@@ -1092,8 +1093,8 @@ with tab3:
         ax.set_facecolor("#FFFBF5")
         stage_colors = ["#E9B872", "#6B9E78", "#6C8EAD", "#B56576"]
         bars = ax.bar(stage_df["Clinical Life Stage"], stage_df["Records"], color=stage_colors, edgecolor="#E8DDD0")
-        ax.set_ylabel("Number of Records", fontweight="600")
-        ax.set_title("After Binning: Patient Distribution by Veterinary Life Stage", fontweight="700", pad=10)
+        ax.set_ylabel("Number of Records", fontweight="bold")
+        ax.set_title("After Binning: Patient Distribution by Veterinary Life Stage", fontweight="bold", pad=10)
         ax.tick_params(axis="x", rotation=12)
         for bar in bars:
             h = bar.get_height()
@@ -1103,7 +1104,7 @@ with tab3:
                 f"{int(h):,}",
                 ha="center",
                 fontsize=9,
-                fontweight="600",
+                fontweight="bold",
                 color="#3D342F",
             )
         ax.set_ylim(0, stage_df["Records"].max() * 1.15)
@@ -1194,9 +1195,9 @@ with tab4:
         ax.set_facecolor("#FFFBF5")
         colors = ["#E07A5F" if t == "Categorical" else "#6C8EAD" for t in top15_rf["Type"][::-1]]
         bars = ax.barh(top15_rf["Feature"][::-1], top15_rf["RF Importance"][::-1], color=colors, edgecolor="#E8DDD0")
-        ax.set_xlabel("Aggregated Gini Importance (Training Set)", fontweight="600")
+        ax.set_xlabel("Aggregated Gini Importance (Training Set)", fontweight="bold")
         ax.set_ylabel("")
-        ax.set_title("Top 15 Predictors by Random Forest Importance", fontweight="700", pad=10)
+        ax.set_title("Top 15 Predictors by Random Forest Importance", fontweight="bold", pad=10)
         for bar in bars:
             w = bar.get_width()
             ax.text(
@@ -1205,7 +1206,7 @@ with tab4:
                 f"{w:.3f}",
                 va="center",
                 fontsize=8.5,
-                fontweight="600",
+                fontweight="bold",
                 color="#3D342F",
             )
         ax.set_xlim(0, top15_rf["RF Importance"].max() * 1.18)
@@ -1361,9 +1362,9 @@ with tab5:
             cbar_kws={"shrink": 0.8},
             ax=ax,
         )
-        ax.set_xlabel("Predicted Diagnosis Group", fontweight="600")
-        ax.set_ylabel("True Diagnosis Group", fontweight="600")
-        ax.set_title(f"Confusion Matrix on Holdout Test Set (n = {len(results['y_test'])})", fontweight="700", pad=10)
+        ax.set_xlabel("Predicted Diagnosis Group", fontweight="bold")
+        ax.set_ylabel("True Diagnosis Group", fontweight="bold")
+        ax.set_title(f"Confusion Matrix on Holdout Test Set (n = {len(results['y_test'])})", fontweight="bold", pad=10)
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
@@ -1587,9 +1588,9 @@ with tab6:
                 edgecolor="#E8DDD0",
                 linewidth=1,
             )
-            ax.set_xlabel("Predicted Probability (%)", fontweight="600")
+            ax.set_xlabel("Predicted Probability (%)", fontweight="bold")
             ax.set_ylabel("")
-            ax.set_title("Class Probability Distribution (All 5 Diagnosis Groups)", fontweight="700", pad=10)
+            ax.set_title("Class Probability Distribution (All 5 Diagnosis Groups)", fontweight="bold", pad=10)
             ax.set_xlim(0, 112)
             for bar in bars:
                 w = bar.get_width()
@@ -1599,7 +1600,7 @@ with tab6:
                     f"{w:.1f}%",
                     va="center",
                     fontsize=9,
-                    fontweight="600",
+                    fontweight="bold",
                     color="#3D342F",
                 )
             plt.tight_layout()
